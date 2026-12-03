@@ -1,0 +1,69 @@
+import Foundation
+
+/// Directive fetching for the scanner (`%YAML` and `%TAG`).
+extension Scanner {
+
+    func fetchDirective() throws {
+        let startLine = reader.line
+        let startCol = reader.column
+        let startOffset = reader.byteOffset
+        reader.advance() // consume %
+        // Read the directive name.
+        var name = ""
+        while let c = reader.peek() {
+            if reader.isBlankOrBreak(c) { break }
+            name.append(c)
+            reader.advance()
+        }
+        // Skip the separating blank.
+        while let c = reader.peek(), c == " " || c == "\t" {
+            reader.advance()
+        }
+        switch name {
+        case "YAML":
+            var major = ""
+            var minor = ""
+            while let c = reader.peek(), c.isNumber {
+                major.append(c); reader.advance()
+            }
+            guard reader.peek() == "." else {
+                throw scannerError("bad %YAML directive",
+                                   line: startLine, column: startCol, offset: startOffset)
+            }
+            reader.advance()
+            while let c = reader.peek(), c.isNumber {
+                minor.append(c); reader.advance()
+            }
+            guard let maj = Int(major), let min = Int(minor) else {
+                throw scannerError("bad %YAML version",
+                                   line: startLine, column: startCol, offset: startOffset)
+            }
+            tokens.append(.versionDirective(major: maj, minor: min))
+        case "TAG":
+            var handle = ""
+            while let c = reader.peek() {
+                if reader.isBlankOrBreak(c) { break }
+                handle.append(c); reader.advance()
+            }
+            while let c = reader.peek(), c == " " || c == "\t" {
+                reader.advance()
+            }
+            var prefix = ""
+            while let c = reader.peek() {
+                if reader.isBlankOrBreak(c) { break }
+                prefix.append(c); reader.advance()
+            }
+            tokens.append(.tagDirective(handle: handle, prefix: prefix))
+        default:
+            throw scannerError("unknown directive %\(name)",
+                               line: startLine, column: startCol, offset: startOffset)
+        }
+        // A directive must end at a line break.
+        while let c = reader.peek(), c != "\n", c != "\r" {
+            reader.advance()
+        }
+        if let c = reader.peek(), c == "\n" || c == "\r" {
+            reader.advance()
+        }
+    }
+}

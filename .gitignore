@@ -1,0 +1,11 @@
+# Swift Package Manager
+.build/
+.swiftpm/
+*.xcodeproj
+Package.resolved
+
+# macOS
+.DS_Store
+
+# Local scratch
+.cache/

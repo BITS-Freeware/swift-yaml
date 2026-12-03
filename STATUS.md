@@ -1,9 +1,27 @@
 # Status
 
-- **Current milestone:** M0
-- **Last done:** repository set up (2026-12-03).
-- **Next step:** M0, as `ROADMAP.md` describes it.
+- **Current milestone:** M0 (skeleton + conformance harness)
+- **Last done:** conformance harness runs the full vendored suite; starting pass count recorded.
+- **Next step:** M1 (scanner).
 - **Blocked on:** nothing.
+
+## Starting pass count (M0 baseline)
+
+- 402 cases total (333 single + 69 multi-case subdirs).
+- **95 of 402 passing** with the M0 stub parser: 94 `error` cases (the stub
+  rejects them, as required) + `AVM7` (empty document → `+STR`/`-STR`).
+- The other 307 non-error, non-empty cases are listed in
+  `Tests/Conformance/expected-failures.txt` (reason: "M0 stub: parser not
+  implemented"). The harness fails if a listed case starts passing or if an
+  unlisted case fails, so the list only ever shrinks.
+
+## Notes
+
+- The vendored suite has two symlink index dirs, `name/` (by case name) and
+  `tags/` (by tag); the harness skips both. Real cases are the top-level
+  4-character ID dirs.
+- `scripts/check.sh` runs `swift build` + `swift test` (exactly what CI runs).
+- CI: `.github/workflows/ci.yml` on `ubuntu-latest` + `macos-latest`.
 
 ## Needs the Maintainer
 
@@ -12,3 +30,7 @@
 ## Log
 
 - 2026-12-03: repository set up with README, AGENTS, ROADMAP and STATUS.
+- 2026-12-03: M0 — vendored suite (402 cases) + `SOURCE.md`; event model +
+  `test.event` parser/renderer; conformance harness with
+  `expected-failures.txt` (307 entries); `scripts/check.sh`; CI workflow;
+  `.gitignore`. Starting pass count 95/402.

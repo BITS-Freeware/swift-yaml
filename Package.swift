@@ -1,0 +1,30 @@
+// swift-tools-version: 5.10
+import PackageDescription
+
+let package = Package(
+    name: "swift-yaml",
+    platforms: [
+        .macOS(.v13),
+        .iOS(.v16),
+    ],
+    products: [
+        .library(name: "YAML", targets: ["YAML"]),
+    ],
+    targets: [
+        .target(
+            name: "YAML",
+            path: "Sources/YAML"
+        ),
+        .testTarget(
+            name: "YAMLTests",
+            dependencies: ["YAML"],
+            path: "Tests/YAMLTests"
+        ),
+        .testTarget(
+            name: "ConformanceTests",
+            dependencies: ["YAML"],
+            path: "Tests/Conformance",
+            exclude: ["yaml-test-suite", "expected-failures.txt"]
+        ),
+    ]
+)

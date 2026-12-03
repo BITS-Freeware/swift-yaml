@@ -1,8 +1,11 @@
 # Status
 
-- **Current milestone:** M0 (skeleton + conformance harness)
-- **Last done:** conformance harness runs the full vendored suite; starting pass count recorded.
-- **Next step:** M1 (scanner).
+- **Current milestone:** M1 (scanner)
+- **Last done:** M0 (skeleton + conformance harness); CI Linux runner pinned to
+  `ubuntu-24.04` (setup-swift@v2 rejects the new `ubuntu-latest` = 26.04).
+- **Next step:** M1 scanner — rebuild the scanner cleanly (a WIP scanner from
+  before the last session was untracked, untested and did not compile; it was
+  moved to scratch, not committed).
 - **Blocked on:** nothing.
 
 ## Starting pass count (M0 baseline)
@@ -30,6 +33,9 @@
 ## Log
 
 - 2026-12-03: repository set up with README, AGENTS, ROADMAP and STATUS.
+- 2026-12-03: CI red on `4db929f` — `ubuntu-latest` is now 26.04, unsupported
+  by `setup-swift@v2`. Pinned the Linux leg to `ubuntu-24.04` (decision 0001);
+  pushed `68924a7`.
 - 2026-12-03: M0 — vendored suite (402 cases) + `SOURCE.md`; event model +
   `test.event` parser/renderer; conformance harness with
   `expected-failures.txt` (307 entries); `scripts/check.sh`; CI workflow;

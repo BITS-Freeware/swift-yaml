@@ -214,10 +214,13 @@ extension Scanner {
             body.append(c)
             reader.advance()
         }
-        // Split handle from suffix at the second `!` if present.
-        if let firstBang = body.firstIndex(of: "!") {
-            let handle = String(body[body.startIndex...firstBang])
-            let suffix = String(body[body.index(after: firstBang)...])
+        // Split handle from suffix at the second `!` if present. The body is
+        // `handle!suffix` where the handle itself begins with `!`, so the
+        // handle is `"!" + <text before the next !>` and the suffix is the
+        // text after it.
+        if let bang = body.firstIndex(of: "!") {
+            let handle = "!" + String(body[body.startIndex..<bang])
+            let suffix = String(body[body.index(after: bang)...])
             tokens.append(.tag(handle: handle, suffix: suffix))
         } else {
             tokens.append(.tag(handle: nil, suffix: body))
@@ -261,19 +264,32 @@ extension Scanner {
         // Determine the indentation.
         let baseIndent = explicitIndent ?? 1
         var lines: [String] = []
-        var maxIndent = 0
-        // Read the block content.
+        // Read the block content. A blank line is always part of the block;
+        // a non-blank line with less indentation than the block ends it.
         while true {
-            // Determine the indentation of this line.
+            // Compute this line's indentation by peeking ahead, without
+            // consuming, so we can stop cleanly at the terminating line.
             var lineIndent = 0
-            while let c = reader.peek(), c == " " {
-                reader.advance()
+            var n = 0
+            while let c = reader.peek(n), c == " " {
                 lineIndent += 1
+                n += 1
             }
-            if reader.peek() == nil { break }
-            if lineIndent < baseIndent && reader.peek() != nil {
+            let firstNonSpace = reader.peek(n)
+            if firstNonSpace == nil { break }
+            // A blank line is part of the block; capture it and continue.
+            if firstNonSpace == "\n" || firstNonSpace == "\r" {
+                for _ in 0..<n { reader.advance() }
+                reader.advance() // the line break
+                lines.append("")
+                continue
+            }
+            // A non-blank line indented less than the block ends the block.
+            if lineIndent < baseIndent {
                 break
             }
+            // Consume the line.
+            for _ in 0..<n { reader.advance() }
             var line = ""
             while let c = reader.peek(), c != "\n", c != "\r" {
                 line.append(c)
@@ -283,11 +299,6 @@ extension Scanner {
                 reader.advance()
             }
             lines.append(line)
-            if lineIndent > maxIndent { maxIndent = lineIndent }
-        }
-        // Trim trailing blank lines according to chomping.
-        while lines.last?.isEmpty == true {
-            lines.removeLast()
         }
         let style: ScalarStyle = (indicator == "|") ? .literal : .folded
         let value = assembleBlockScalar(lines: lines, style: style, chomp: chomp)
@@ -301,19 +312,24 @@ extension Scanner {
         let nonEmpty = lines.filter { !$0.isEmpty }
         let common = nonEmpty.isEmpty ? 0 : nonEmpty.map { $0.prefix(while: { $0 == " " }).count }.min() ?? 0
         let dedented = lines.map { String($0.dropFirst(min(common, $0.count))) }
+
+        // Separate trailing blank lines from the content lines.
+        var content = dedented
+        var trailingBlanks = 0
+        while content.last?.isEmpty == true {
+            content.removeLast()
+            trailingBlanks += 1
+        }
+
+        // Build the base content (without the final newline).
+        let base: String
         if style == .literal {
-            var out = dedented.joined(separator: "\n")
-            switch chomp {
-            case .clip: if !out.isEmpty { out += "\n" }
-            case .keep: out += "\n"
-            case .strip: break
-            }
-            return out
+            base = content.joined(separator: "\n")
         } else {
             // Folded: join lines with spaces, blank lines become newlines.
             var out = ""
             var prevBlank = true
-            for l in dedented {
+            for l in content {
                 if l.isEmpty {
                     out += "\n"
                     prevBlank = true
@@ -323,12 +339,17 @@ extension Scanner {
                     prevBlank = false
                 }
             }
-            switch chomp {
-            case .clip: if !out.isEmpty { out += "\n" }
-            case .keep: out += "\n"
-            case .strip: break
-            }
-            return out
+            base = out
+        }
+
+        // Apply chomping to the final newline(s).
+        switch chomp {
+        case .strip:
+            return base
+        case .clip:
+            return base.isEmpty ? "" : base + "\n"
+        case .keep:
+            return base.isEmpty ? "" : base + String(repeating: "\n", count: trailingBlanks + 1)
         }
     }
 }

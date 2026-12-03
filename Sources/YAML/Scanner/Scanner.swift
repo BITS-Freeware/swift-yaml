@@ -55,16 +55,18 @@ public final class Scanner {
     private func fetchMoreTokens() throws {
         // Skip whitespace and comments between tokens.
         try skipToNextToken()
+        // The stream start must always be emitted first, even for an empty
+        // or whitespace-only stream.
+        if !streamStartFetched {
+            streamStartFetched = true
+            tokens.append(.streamStart)
+            return
+        }
         if reader.isAtEnd {
             if !streamEndFetched {
                 streamEndFetched = true
                 tokens.append(.streamEnd)
             }
-            return
-        }
-        if !streamStartFetched {
-            streamStartFetched = true
-            tokens.append(.streamStart)
             return
         }
         try fetchNextToken()

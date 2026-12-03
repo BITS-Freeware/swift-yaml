@@ -1,0 +1,404 @@
+import XCTest
+@testable import YAML
+
+/// M1: Scanner unit tests.
+///
+/// Covers every token kind and every scalar style, including the
+/// specification's examples for chapters 5 (block collections), 6 (flow
+/// collections), 7 (plain scalars) and 8 (quoted and block scalars).
+final class ScannerTests: XCTestCase {
+
+    // MARK: - Helpers
+
+    /// Scan `input` and return the full token list (streamStart ... streamEnd).
+    private func tokens(_ input: String) throws -> [Token] {
+        try Scanner(input).all()
+    }
+
+    /// Scan `input` and return the tokens between streamStart and streamEnd.
+    private func body(_ input: String) throws -> [Token] {
+        let all = try tokens(input)
+        XCTAssertEqual(all.first, .streamStart)
+        XCTAssertEqual(all.last, .streamEnd)
+        return Array(all.dropFirst().dropLast())
+    }
+
+    /// Assert that scanning `input` throws a `ScannerError`.
+    private func assertError(_ input: String, file: StaticString = #filePath,
+                             line: UInt = #line) {
+        XCTAssertThrowsError(try tokens(input), file: file, line: line) { error in
+            XCTAssertTrue(error is ScannerError,
+                          "expected ScannerError, got \(type(of: error))")
+        }
+    }
+
+    // MARK: - Stream start / end
+
+    func testEmptyStream() throws {
+        XCTAssertEqual(try tokens(""), [.streamStart, .streamEnd])
+    }
+
+    func testWhitespaceOnlyStream() throws {
+        XCTAssertEqual(try tokens("   \n\t\n  "), [.streamStart, .streamEnd])
+    }
+
+    // MARK: - Plain scalars (chapter 7)
+
+    func testPlainScalar() throws {
+        XCTAssertEqual(try body("foo"), [.scalar(value: "foo", style: .plain)])
+    }
+
+    func testPlainScalarWithInternalSpaces() throws {
+        XCTAssertEqual(try body("hello world"),
+                       [.scalar(value: "hello world", style: .plain)])
+    }
+
+    func testPlainScalarTrailingSpaceTrimmed() throws {
+        XCTAssertEqual(try body("foo   \n"),
+                       [.scalar(value: "foo", style: .plain)])
+    }
+
+    func testPlainScalarStopsAtValueIndicator() throws {
+        // `a: b` -> key scalar, value indicator, value scalar.
+        XCTAssertEqual(try body("a: b"),
+                       [.scalar(value: "a", style: .plain),
+                        .value,
+                        .scalar(value: "b", style: .plain)])
+    }
+
+    func testPlainScalarColonNotFollowedByBlankIsPartOfScalar() throws {
+        // `a:b` is a single plain scalar (the `:` is not a value indicator).
+        XCTAssertEqual(try body("a:b"),
+                       [.scalar(value: "a:b", style: .plain)])
+    }
+
+    func testPlainScalarStopsAtComment() throws {
+        // A `#` preceded by a blank ends a plain scalar.
+        XCTAssertEqual(try body("foo # comment"),
+                       [.scalar(value: "foo", style: .plain)])
+    }
+
+    func testPlainScalarHashNotPrecededByBlankIsPartOfScalar() throws {
+        XCTAssertEqual(try body("foo#bar"),
+                       [.scalar(value: "foo#bar", style: .plain)])
+    }
+
+    // MARK: - Single-quoted scalars (chapter 8)
+
+    func testSingleQuotedScalar() throws {
+        XCTAssertEqual(try body("'foo'"),
+                       [.scalar(value: "foo", style: .singleQuoted)])
+    }
+
+    func testSingleQuotedEmpty() throws {
+        XCTAssertEqual(try body("''"),
+                       [.scalar(value: "", style: .singleQuoted)])
+    }
+
+    func testSingleQuotedEscapedQuote() throws {
+        // `''` inside single quotes is an escaped quote.
+        XCTAssertEqual(try body("'it''s'"),
+                       [.scalar(value: "it's", style: .singleQuoted)])
+    }
+
+    func testSingleQuotedFoldsLineBreak() throws {
+        // A single line break inside a quoted scalar folds to a space.
+        XCTAssertEqual(try body("'a\nb'"),
+                       [.scalar(value: "a b", style: .singleQuoted)])
+    }
+
+    func testSingleQuotedMultipleBreaksFoldToNewline() throws {
+        XCTAssertEqual(try body("'a\n\nb'"),
+                       [.scalar(value: "a\nb", style: .singleQuoted)])
+    }
+
+    func testUnterminatedSingleQuotedIsError() {
+        assertError("'foo")
+    }
+
+    // MARK: - Double-quoted scalars (chapter 8)
+
+    func testDoubleQuotedScalar() throws {
+        XCTAssertEqual(try body("\"foo\""),
+                       [.scalar(value: "foo", style: .doubleQuoted)])
+    }
+
+    func testDoubleQuotedEmpty() throws {
+        XCTAssertEqual(try body("\"\""),
+                       [.scalar(value: "", style: .doubleQuoted)])
+    }
+
+    func testDoubleQuotedEscapes() throws {
+        // Every escape sequence from the spec.
+        let input = "\"\\0\\a\\b\\t\\n\\v\\f\\r\\e\\ \\\"\\/\\\\\\N\\_\\L\\P\""
+        let expected = "\0\u{07}\u{08}\t\n\u{0B}\u{0C}\r\u{1B} \"\u{2F}\\"
+            + "\u{85}\u{A0}\u{2028}\u{2029}"
+        XCTAssertEqual(try body(input),
+                       [.scalar(value: expected, style: .doubleQuoted)])
+    }
+
+    func testDoubleQuotedHexEscapes() throws {
+        XCTAssertEqual(try body("\"\\x41\\u0041\\U00000041\""),
+                       [.scalar(value: "AAA", style: .doubleQuoted)])
+    }
+
+    func testDoubleQuotedFoldsLineBreak() throws {
+        XCTAssertEqual(try body("\"a\nb\""),
+                       [.scalar(value: "a b", style: .doubleQuoted)])
+    }
+
+    func testUnterminatedDoubleQuotedIsError() {
+        assertError("\"foo")
+    }
+
+    func testUnknownEscapeIsError() {
+        assertError("\"\\q\"")
+    }
+
+    func testBadHexEscapeIsError() {
+        assertError("\"\\xZZ\"")
+    }
+
+    // MARK: - Literal block scalars (chapter 8)
+
+    func testLiteralBlockScalarClip() throws {
+        // Default chomping is clip: a single trailing newline.
+        let input = "|\n  a\n  b\n"
+        XCTAssertEqual(try body(input),
+                       [.scalar(value: "a\nb\n", style: .literal)])
+    }
+
+    func testLiteralBlockScalarStrip() throws {
+        let input = "|-\n  a\n  b\n"
+        XCTAssertEqual(try body(input),
+                       [.scalar(value: "a\nb", style: .literal)])
+    }
+
+    func testLiteralBlockScalarKeep() throws {
+        let input = "|+\n  a\n  b\n\n"
+        XCTAssertEqual(try body(input),
+                       [.scalar(value: "a\nb\n\n", style: .literal)])
+    }
+
+    func testLiteralBlockScalarPreservesBlankLines() throws {
+        let input = "|\n  a\n\n  b\n"
+        XCTAssertEqual(try body(input),
+                       [.scalar(value: "a\n\nb\n", style: .literal)])
+    }
+
+    // MARK: - Folded block scalars (chapter 8)
+
+    func testFoldedBlockScalarClip() throws {
+        // Folded: adjacent lines join with a space.
+        let input = ">\n  a\n  b\n"
+        XCTAssertEqual(try body(input),
+                       [.scalar(value: "a b\n", style: .folded)])
+    }
+
+    func testFoldedBlockScalarBlankLineBecomesNewline() throws {
+        let input = ">\n  a\n\n  b\n"
+        XCTAssertEqual(try body(input),
+                       [.scalar(value: "a\nb\n", style: .folded)])
+    }
+
+    func testFoldedBlockScalarStrip() throws {
+        let input = ">-\n  a\n  b\n"
+        XCTAssertEqual(try body(input),
+                       [.scalar(value: "a b", style: .folded)])
+    }
+
+    func testBlockScalarExplicitIndentationIndicator() throws {
+        // Indentation indicator `2` means content is indented by 2.
+        let input = "|2\n  a\n  b\n"
+        XCTAssertEqual(try body(input),
+                       [.scalar(value: "a\nb\n", style: .literal)])
+    }
+
+    func testBlockScalarZeroIndentIsError() {
+        assertError("|0\n  a\n")
+    }
+
+    // MARK: - Anchors and aliases (chapter 6)
+
+    func testAnchor() throws {
+        XCTAssertEqual(try body("&anchor foo"),
+                       [.anchor(anchor: "anchor"),
+                        .scalar(value: "foo", style: .plain)])
+    }
+
+    func testAlias() throws {
+        XCTAssertEqual(try body("*anchor"),
+                       [.alias(anchor: "anchor")])
+    }
+
+    func testEmptyAnchorIsError() {
+        assertError("& foo")
+    }
+
+    func testEmptyAliasIsError() {
+        assertError("* foo")
+    }
+
+    // MARK: - Tags (chapter 6)
+
+    func testTagSuffix() throws {
+        XCTAssertEqual(try body("!tag foo"),
+                       [.tag(handle: nil, suffix: "tag"),
+                        .scalar(value: "foo", style: .plain)])
+    }
+
+    func testTagHandleAndSuffix() throws {
+        // `!e!foo` -> handle `!e`, suffix `foo`.
+        XCTAssertEqual(try body("!e!foo"),
+                       [.tag(handle: "!e", suffix: "foo")])
+    }
+
+    func testVerbatimTag() throws {
+        XCTAssertEqual(try body("!<tag:example.com,2000:foo>"),
+                       [.tag(handle: nil, suffix: "tag:example.com,2000:foo")])
+    }
+
+    // MARK: - Flow collections (chapter 6)
+
+    func testFlowSequence() throws {
+        XCTAssertEqual(try body("[a, b]"),
+                       [.flowSequenceStart,
+                        .scalar(value: "a", style: .plain),
+                        .flowEntry,
+                        .scalar(value: "b", style: .plain),
+                        .flowSequenceEnd])
+    }
+
+    func testFlowMapping() throws {
+        XCTAssertEqual(try body("{a: b}"),
+                       [.flowMappingStart,
+                        .scalar(value: "a", style: .plain),
+                        .value,
+                        .scalar(value: "b", style: .plain),
+                        .flowMappingEnd])
+    }
+
+    func testNestedFlowCollections() throws {
+        XCTAssertEqual(try body("[{a: 1}, [2]]"),
+                       [.flowSequenceStart,
+                        .flowMappingStart,
+                        .scalar(value: "a", style: .plain),
+                        .value,
+                        .scalar(value: "1", style: .plain),
+                        .flowMappingEnd,
+                        .flowEntry,
+                        .flowSequenceStart,
+                        .scalar(value: "2", style: .plain),
+                        .flowSequenceEnd,
+                        .flowSequenceEnd])
+    }
+
+    func testFlowScalarStopsAtFlowIndicator() throws {
+        // A plain scalar in flow context ends at `,`, `[`, `]`, `{`, `}`.
+        XCTAssertEqual(try body("[a,b]"),
+                       [.flowSequenceStart,
+                        .scalar(value: "a", style: .plain),
+                        .flowEntry,
+                        .scalar(value: "b", style: .plain),
+                        .flowSequenceEnd])
+    }
+
+    // MARK: - Block collections (chapter 5)
+
+    func testBlockSequence() throws {
+        XCTAssertEqual(try body("- a\n- b"),
+                       [.blockEntry,
+                        .scalar(value: "a", style: .plain),
+                        .blockEntry,
+                        .scalar(value: "b", style: .plain)])
+    }
+
+    func testBlockMapping() throws {
+        XCTAssertEqual(try body("a: 1\nb: 2"),
+                       [.scalar(value: "a", style: .plain),
+                        .value,
+                        .scalar(value: "1", style: .plain),
+                        .scalar(value: "b", style: .plain),
+                        .value,
+                        .scalar(value: "2", style: .plain)])
+    }
+
+    func testBlockSequenceDashNotFollowedByBlankIsPlainScalar() throws {
+        // `-a` is a plain scalar, not a block entry.
+        XCTAssertEqual(try body("-a"),
+                       [.scalar(value: "-a", style: .plain)])
+    }
+
+    func testKeyIndicator() throws {
+        XCTAssertEqual(try body("? key"),
+                       [.key, .scalar(value: "key", style: .plain)])
+    }
+
+    // MARK: - Document markers
+
+    func testDocumentStart() throws {
+        XCTAssertEqual(try body("---\nfoo"),
+                       [.documentStart, .scalar(value: "foo", style: .plain)])
+    }
+
+    func testDocumentEnd() throws {
+        XCTAssertEqual(try body("foo\n..."),
+                       [.scalar(value: "foo", style: .plain), .documentEnd])
+    }
+
+    func testDocumentStartEnd() throws {
+        XCTAssertEqual(try body("---\nfoo\n..."),
+                       [.documentStart,
+                        .scalar(value: "foo", style: .plain),
+                        .documentEnd])
+    }
+
+    // MARK: - Directives
+
+    func testVersionDirective() throws {
+        XCTAssertEqual(try body("%YAML 1.2\nfoo"),
+                       [.versionDirective(major: 1, minor: 2),
+                        .scalar(value: "foo", style: .plain)])
+    }
+
+    func testTagDirective() throws {
+        XCTAssertEqual(try body("%TAG ! tag:example.com,2000:\nfoo"),
+                       [.tagDirective(handle: "!", prefix: "tag:example.com,2000:"),
+                        .scalar(value: "foo", style: .plain)])
+    }
+
+    func testUnknownDirectiveIsError() {
+        assertError("%FOO bar\n")
+    }
+
+    func testBadVersionDirectiveIsError() {
+        assertError("%YAML 1\n")
+    }
+
+    // MARK: - Comments
+
+    func testCommentIsSkipped() throws {
+        XCTAssertEqual(try body("# a comment\nfoo"),
+                       [.scalar(value: "foo", style: .plain)])
+    }
+
+    func testCommentBetweenTokens() throws {
+        XCTAssertEqual(try body("foo # comment\nbar"),
+                       [.scalar(value: "foo", style: .plain),
+                        .scalar(value: "bar", style: .plain)])
+    }
+
+    // MARK: - Errors carry position
+
+    func testErrorCarriesPosition() throws {
+        // Unterminated single-quoted scalar starting at line 2, column 3.
+        let input = "ok\n  'foo"
+        XCTAssertThrowsError(try tokens(input)) { error in
+            guard let e = error as? ScannerError else {
+                return XCTFail("expected ScannerError")
+            }
+            XCTAssertEqual(e.line, 2)
+            XCTAssertEqual(e.column, 3)
+        }
+    }
+}

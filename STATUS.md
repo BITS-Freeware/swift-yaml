@@ -1,11 +1,12 @@
 # Status
 
 - **Current milestone:** M1 (scanner)
-- **Last done:** M0 (skeleton + conformance harness); CI Linux runner pinned to
-  `ubuntu-24.04` (setup-swift@v2 rejects the new `ubuntu-latest` = 26.04).
-- **Next step:** M1 scanner — rebuild the scanner cleanly (a WIP scanner from
-  before the last session was untracked, untested and did not compile; it was
-  moved to scratch, not committed).
+- **Last done:** scanner restored from scratch, made to compile, and given 57
+  unit tests covering every token kind and every scalar style (spec examples
+  for chapters 5–8). Fixed 4 real scanner bugs the tests exposed (streamStart
+  ordering, tag-handle split, block-scalar blank-line capture, keep chomping).
+- **Next step:** M1 — extend scanner tests toward the full spec example set,
+  then move to M2 (parser: events).
 - **Blocked on:** nothing.
 
 ## Starting pass count (M0 baseline)
@@ -24,7 +25,7 @@
   `tags/` (by tag); the harness skips both. Real cases are the top-level
   4-character ID dirs.
 - `scripts/check.sh` runs `swift build` + `swift test` (exactly what CI runs).
-- CI: `.github/workflows/ci.yml` on `ubuntu-latest` + `macos-latest`.
+- CI: `.github/workflows/ci.yml` on `ubuntu-24.04` + `macos-latest`.
 
 ## Needs the Maintainer
 
@@ -40,3 +41,10 @@
   `test.event` parser/renderer; conformance harness with
   `expected-failures.txt` (307 entries); `scripts/check.sh`; CI workflow;
   `.gitignore`. Starting pass count 95/402.
+- 2026-12-03: M1 — restored the WIP scanner, fixed its compile errors (cross-file
+  state widened to `internal`; Reader UTF-16/UTF-32 decoding), then added 57
+  scanner unit tests (every token kind + every scalar style, spec examples
+  ch. 5–8). Tests exposed and fixed 4 scanner bugs: `streamStart` not emitted
+  for empty/whitespace streams, tag-handle split dropped the leading `!`,
+  block scalars dropped blank lines, and keep chomping lost trailing newlines.
+  All 57 pass; conformance still 95/402.

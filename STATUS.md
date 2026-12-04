@@ -1,15 +1,12 @@
 # Status
 
 - **Current milestone:** M2 (parser: tokens → events)
-- **Last done:** scanner now drops a plain scalar's trailing line breaks
-  (before a dedented line, a comment, or end of input) — only breaks that
-  fold into a following content run are kept. Fixed 5 conformance cases
-  (4CQQ, J7VC, JHB9, M5DY, P94K) and corrected the spec-example 6.11 unit
-  test (its input is byte-identical to P94K, which expects `=VAL :value`).
-  Conformance rose 249 → **254 of 402**; `expected-failures.txt` synced to
-  the 148 still-failing cases. All unit tests pass; `scripts/check.sh`
-  green.
-- **Next step:** M2 — work the 148 remaining conformance failures by category
+- **Last done:** flow-mapping keys that are bare scalars or collections are
+  now accepted (stale simple-key rejection still applies). Conformance
+  254 → **257 of 402** (8KB6, 9BXH, SBG9 now pass; all removed from
+  `expected-failures.txt`). All unit tests green; `scripts/check.sh`
+  green. Pushed `1992293`.
+- **Next step:** M2 — work the 149 remaining conformance failures by category
   (see report): "expected failure but parsed", "rejected: unexpected token",
   and "stream mismatch".
 - **Blocked on:** nothing.
@@ -38,6 +35,10 @@
 
 ## Log
 
+- 2026-12-04: M2 — flow-mapping keys bare scalars/collections accepted;
+  fixed 8KB6, 9BXH, SBG9. Conformance 254 → 257/402; synced
+  `expected-failures.txt` (149 entries); all unit tests green; `check.sh`
+  green. Pushed `1992293`.
 - 2026-12-04: M2 — scanner drops plain-scalar trailing line breaks (before a
   dedented line, comment, or EOF); fixed 5 conformance cases (4CQQ, J7VC,
   JHB9, M5DY, P94K) and corrected the spec-6.11 unit test (input identical to

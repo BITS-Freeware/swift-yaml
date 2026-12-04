@@ -367,8 +367,11 @@ final class ScannerTests: XCTestCase {
                         .scalar(value: "foo", style: .plain)])
     }
 
-    func testUnknownDirectiveIsError() {
-        assertError("%FOO bar\n")
+    func testUnknownDirectiveIsIgnored() throws {
+        // Reserved or unknown directives are ignored with a warning
+        // (spec 6.13); they emit no token and do not stop parsing.
+        XCTAssertEqual(try body("%FOO bar\nfoo"),
+                       [.scalar(value: "foo", style: .plain)])
     }
 
     func testBadVersionDirectiveIsError() {
@@ -392,7 +395,9 @@ final class ScannerTests: XCTestCase {
 
     func testErrorCarriesPosition() throws {
         // Unterminated single-quoted scalar starting at line 2, column 3.
-        let input = "ok\n  'foo"
+        // The `:` value indicator ends the first node, so the quoted scalar
+        // on the next line is a fresh node and must be terminated.
+        let input = "x:\n  'foo"
         XCTAssertThrowsError(try tokens(input)) { error in
             guard let e = error as? ScannerError else {
                 return XCTFail("expected ScannerError")

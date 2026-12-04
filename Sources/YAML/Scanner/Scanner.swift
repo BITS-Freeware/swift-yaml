@@ -19,6 +19,9 @@ public final class Scanner {
     /// The simple key currently being tracked, if any.
     private var simpleKey: SimpleKey?
     private var simpleKeysAllowed = true
+    /// The 0-based column where the last potential simple key started.
+    /// Used by the value indicator to determine the block indent.
+    var lastKeyColumn: Int?
 
     /// The current flow nesting depth (0 = block context).
     var flowLevel = 0
@@ -55,6 +58,9 @@ public final class Scanner {
     private func fetchMoreTokens() throws {
         // Skip whitespace and comments between tokens.
         try skipToNextToken()
+        // Unwind indentation: if the current column is less than the block
+        // indent, pop the indent stack (matching PyYAML's unwind_indent).
+        unwindIndent(reader.column - 1)
         // The stream start must always be emitted first, even for an empty
         // or whitespace-only stream.
         if !streamStartFetched {
@@ -70,6 +76,24 @@ public final class Scanner {
             return
         }
         try fetchNextToken()
+    }
+
+    /// Increase the block indentation if the column is greater than the
+    /// current indent. Returns true if the indent was increased.
+    private func addIndent(_ column: Int) -> Bool {
+        guard indent < column else { return false }
+        indents.append(indent)
+        indent = column
+        return true
+    }
+
+    /// Decrease the block indentation to the given column, popping the
+    /// indent stack as needed. In flow context, indentation is ignored.
+    private func unwindIndent(_ column: Int) {
+        guard flowLevel == 0 else { return }
+        while indent > column {
+            indent = indents.popLast() ?? -1
+        }
     }
 
     /// Consume blanks, line breaks and comments until a token begins.
@@ -135,6 +159,9 @@ public final class Scanner {
             tokens.append(.flowEntry)
         case "-":
             if isBlockEntry() {
+                if flowLevel == 0 {
+                    _ = addIndent(reader.column - 1)
+                }
                 reader.advance()
                 tokens.append(.blockEntry)
             } else {
@@ -142,6 +169,9 @@ public final class Scanner {
             }
         case "?":
             if isIndicatorFollowedByBlank() {
+                if flowLevel == 0 {
+                    _ = addIndent(reader.column - 1)
+                }
                 reader.advance()
                 tokens.append(.key)
             } else {
@@ -149,6 +179,11 @@ public final class Scanner {
             }
         case ":":
             if isValueIndicator() {
+                if flowLevel == 0 {
+                    // Use the key's column (PyYAML's key.column) for the
+                    // indent, not the `:` column.
+                    _ = addIndent(lastKeyColumn ?? (reader.column - 1))
+                }
                 reader.advance()
                 tokens.append(.value)
             } else {

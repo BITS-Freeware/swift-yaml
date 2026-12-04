@@ -55,8 +55,10 @@ extension Scanner {
             }
             tokens.append(.tagDirective(handle: handle, prefix: prefix))
         default:
-            throw scannerError("unknown directive %\(name)",
-                               line: startLine, column: startCol, offset: startOffset)
+            // Reserved or unknown directives are ignored with a warning
+            // (spec 1.2.1). No token is emitted; the rest of the line is
+            // skipped by the code below.
+            break
         }
         // A directive must end at a line break.
         while let c = reader.peek(), c != "\n", c != "\r" {

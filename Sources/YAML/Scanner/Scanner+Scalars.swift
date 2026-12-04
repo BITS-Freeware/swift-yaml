@@ -6,41 +6,73 @@ extension Scanner {
     enum AnchorKind { case alias, anchor }
 
     /// Fetch a plain (unquoted) scalar.
+    ///
+    /// A plain scalar may span multiple lines. Line breaks are folded: a
+    /// single break becomes a space, and a run of N breaks becomes N−1
+    /// newlines (a space when N=1). The scalar ends at a `#` comment, at a
+    /// `: ` value indicator, at a flow indicator (in flow context), or when
+    /// the next content line is not indented past the current block indent.
     func fetchPlainScalar() throws {
         let startLine = reader.line
         let startCol = reader.column
         let startOffset = reader.byteOffset
-        var value = ""
-        var atLineStart = false
+        // Record the column of this scalar for the value indicator (simple key).
+        lastKeyColumn = startCol - 1
+        // The minimum column for a continuation line. In block context this
+        // is one past the current block indent; in flow context there is no
+        // indentation requirement.
+        let minCol = flowLevel > 0 ? 0 : indent + 1
+        var chunks: [String] = []
         while true {
             guard let c = reader.peek() else { break }
-            // A plain scalar ends at a line break, at a `: ` (value
-            // indicator followed by blank/break), or at a `#` preceded by a
-            // blank. In flow context it also ends at flow indicators.
-            if c == "\n" || c == "\r" {
+            // A `#` at the start of a content run ends the scalar.
+            if c == "#" {
                 break
             }
-            if c == "#" && value.hasSuffix(" ") {
-                break
-            }
-            if c == ":" {
-                if let n = reader.peek(1), reader.isBlankOrBreak(n) {
+            // Scan a run of plain-scalar characters.
+            var length = 0
+            while true {
+                guard let ch = reader.peek(length) else { break }
+                if ch == "\0" || ch == " " || ch == "\t"
+                    || ch == "\r" || ch == "\n" {
                     break
                 }
+                if ch == ":" {
+                    if let n = reader.peek(length + 1),
+                       reader.isBlankOrBreak(n) {
+                        break
+                    }
+                }
+                if flowLevel > 0 && (ch == "," || ch == "?" || ch == "[" || ch == "]" || ch == "{" || ch == "}") {
+                    break
+                }
+                length += 1
             }
-            // In flow context, a plain scalar ends at a flow indicator.
-            if flowLevel > 0 && (c == "," || c == "[" || c == "]" || c == "{" || c == "}") {
+            if length == 0 {
                 break
             }
-            if reader.isBlank(c) {
-                // Blanks inside a plain scalar are folded; consume them.
-                value.append(c)
-                reader.advance()
-                continue
+            // Consume the run.
+            var run = ""
+            for _ in 0..<length {
+                run.append(reader.advance()!)
             }
-            value.append(c)
-            reader.advance()
+            chunks.append(run)
+            // Scan trailing spaces and line breaks (folding).
+            let folded = scanPlainSpaces(minCol: minCol)
+            chunks.append(contentsOf: folded)
+            // Stop if there are no more spaces/breaks, a comment follows,
+            // or (in block context) the next line is not indented enough.
+            if folded.isEmpty {
+                break
+            }
+            if let c = reader.peek(), c == "#" {
+                break
+            }
+            if flowLevel == 0 && (reader.column - 1) < minCol {
+                break
+            }
         }
+        var value = chunks.joined()
         // Trim trailing blanks (they are not part of the scalar).
         while value.hasSuffix(" ") || value.hasSuffix("\t") {
             value.removeLast()
@@ -52,11 +84,71 @@ extension Scanner {
         tokens.append(.scalar(value: value, style: .plain))
     }
 
+    /// Consume trailing spaces and line breaks after a plain-scalar content
+    /// run, returning the folded chunks. A single break folds to a space;
+    /// a run of N breaks yields N−1 newlines (a space when N=1). Stops at a
+    /// document indicator (`---`/`...`).
+    private func scanPlainSpaces(minCol: Int) -> [String] {
+        var chunks: [String] = []
+        // Consume a run of spaces.
+        var spaces = ""
+        while let c = reader.peek(), c == " " {
+            spaces.append(reader.advance()!)
+        }
+        guard let ch = reader.peek(), reader.isBreak(ch) else {
+            return [spaces].filter { !$0.isEmpty }
+        }
+        // Consume the first line break.
+        let firstBreak = reader.advance()!
+        // Check for a document indicator.
+        if isDocumentIndicatorAhead() {
+            return []
+        }
+        // Consume additional spaces and line breaks.
+        var breaks: [Character] = []
+        while let c = reader.peek() {
+            if c == " " {
+                reader.advance()
+            } else if reader.isBreak(c) {
+                breaks.append(reader.advance()!)
+                if isDocumentIndicatorAhead() {
+                    return []
+                }
+            } else {
+                break
+            }
+        }
+        // Fold: a single break → space; N breaks → N−1 newlines.
+        if firstBreak != "\n" {
+            chunks.append(String(firstBreak))
+        } else if breaks.isEmpty {
+            chunks.append(" ")
+        }
+        chunks.append(contentsOf: breaks.map { String($0) })
+        return chunks
+    }
+
+    /// Whether the next three characters form a document indicator
+    /// (`---` or `...`) followed by a blank, break, or end of input.
+    private func isDocumentIndicatorAhead() -> Bool {
+        guard let a = reader.peek(0), let b = reader.peek(1), let c = reader.peek(2) else {
+            return false
+        }
+        let isIndicator = (a == "-" && b == "-" && c == "-")
+            || (a == "." && b == "." && c == ".")
+        guard isIndicator else { return false }
+        if let d = reader.peek(3) {
+            return reader.isBlankOrBreak(d)
+        }
+        return true
+    }
+
     /// Fetch a single- or double-quoted flow scalar.
     func fetchFlowScalar(_ style: ScalarStyle) throws {
         let startLine = reader.line
         let startCol = reader.column
         let startOffset = reader.byteOffset
+        lastKeyColumn = startCol - 1
         let quote = style == .singleQuoted ? Character("'") : Character("\"")
         reader.advance() // consume opening quote
         var value = ""
@@ -76,22 +168,29 @@ extension Scanner {
                 break
             }
             if c == "\n" || c == "\r" {
-                // Fold line breaks: a single break becomes a space, runs
-                // become a single newline.
-                var breaks = 1
-                reader.advance()
-                while let n = reader.peek(), n == "\n" || n == "\r" {
+                // Fold line breaks. A run of N line breaks folds to N-1
+                // line breaks (a single break folds to a space). Leading
+                // whitespace on the following line is removed.
+                var breaks = 0
+                while true {
+                    // Consume trailing blanks on the current line.
+                    while let t = reader.peek(), t == " " || t == "\t" {
+                        reader.advance()
+                    }
+                    guard let n = reader.peek(), n == "\n" || n == "\r" else {
+                        break
+                    }
                     reader.advance()
                     breaks += 1
                 }
-                // Skip leading blanks on the next line.
+                // Skip any remaining leading whitespace on the content line.
                 while let n = reader.peek(), n == " " || n == "\t" {
                     reader.advance()
                 }
-                if breaks > 1 {
-                    value.append("\n")
-                } else {
+                if breaks == 1 {
                     value.append(" ")
+                } else {
+                    value.append(String(repeating: "\n", count: breaks - 1))
                 }
                 continue
             }
@@ -121,6 +220,17 @@ extension Scanner {
                 case "_": value.append("\u{A0}")
                 case "L": value.append("\u{2028}")
                 case "P": value.append("\u{2029}")
+                case "\n", "\r":
+                    // Line continuation (spec 7.5): the backslash and the
+                    // line break are removed, along with any following line
+                    // breaks and the leading whitespace of the next line.
+                    // The first break (`e`) was already consumed above.
+                    while let n = reader.peek(), n == "\n" || n == "\r" {
+                        reader.advance()
+                    }
+                    while let n = reader.peek(), n == " " || n == "\t" {
+                        reader.advance()
+                    }
                 case "x":
                     value.append(try hexEscape(n: 2))
                 case "u":
@@ -261,11 +371,12 @@ extension Scanner {
         if let c = reader.peek(), c == "\n" || c == "\r" {
             reader.advance()
         }
-        // Determine the indentation.
-        let baseIndent = explicitIndent ?? 1
+        // Determine the indentation. If there is no explicit indicator, the
+        // block's indentation is detected from the first non-blank line of
+        // the content (the YAML spec rule). Blank lines before that line are
+        // skipped; once detected, blank lines are captured as content.
+        var baseIndent: Int? = explicitIndent
         var lines: [String] = []
-        // Read the block content. A blank line is always part of the block;
-        // a non-blank line with less indentation than the block ends it.
         while true {
             // Compute this line's indentation by peeking ahead, without
             // consuming, so we can stop cleanly at the terminating line.
@@ -277,19 +388,32 @@ extension Scanner {
             }
             let firstNonSpace = reader.peek(n)
             if firstNonSpace == nil { break }
-            // A blank line is part of the block; capture it and continue.
             if firstNonSpace == "\n" || firstNonSpace == "\r" {
+                // Blank line.
+                if baseIndent == nil {
+                    // Skip blank lines before the first non-blank line.
+                    for _ in 0..<n { reader.advance() }
+                    reader.advance()
+                    continue
+                }
+                // Capture the blank line as content.
                 for _ in 0..<n { reader.advance() }
-                reader.advance() // the line break
+                reader.advance()
                 lines.append("")
                 continue
             }
+            // Non-blank line: it determines the indentation if not yet set.
+            if baseIndent == nil {
+                baseIndent = lineIndent
+            }
             // A non-blank line indented less than the block ends the block.
-            if lineIndent < baseIndent {
+            if lineIndent < baseIndent! {
                 break
             }
-            // Consume the line.
-            for _ in 0..<n { reader.advance() }
+            // Consume the line, stripping only the block's indentation so
+            // that extra leading whitespace is preserved in the content.
+            let toConsume = min(n, baseIndent!)
+            for _ in 0..<toConsume { reader.advance() }
             var line = ""
             while let c = reader.peek(), c != "\n", c != "\r" {
                 line.append(c)
@@ -326,17 +450,35 @@ extension Scanner {
         if style == .literal {
             base = content.joined(separator: "\n")
         } else {
-            // Folded: join lines with spaces, blank lines become newlines.
+            // Folded: a line break between two content lines folds to a
+            // space, unless it is adjacent to a blank line or to a line that
+            // carries leading whitespace beyond the block indentation, in
+            // which case it is preserved. A run of N blank lines yields N
+            // line breaks; if either neighbouring content line has leading
+            // whitespace, one more line break is preserved.
+            func hasLeading(_ s: String) -> Bool {
+                guard let f = s.first else { return false }
+                return f == " " || f == "\t"
+            }
             var out = ""
-            var prevBlank = true
+            var prevNonBlank: String? = nil
+            var blankCount = 0
             for l in content {
                 if l.isEmpty {
-                    out += "\n"
-                    prevBlank = true
+                    blankCount += 1
                 } else {
-                    if !prevBlank { out += " " }
+                    if let prev = prevNonBlank {
+                        let extra = (hasLeading(prev) || hasLeading(l)) ? 1 : 0
+                        let newlines = blankCount + extra
+                        if newlines == 0 {
+                            out += " "
+                        } else {
+                            out += String(repeating: "\n", count: newlines)
+                        }
+                    }
                     out += l
-                    prevBlank = false
+                    prevNonBlank = l
+                    blankCount = 0
                 }
             }
             base = out

@@ -2,156 +2,151 @@
 # This list only ever shrinks: when a case starts passing, remove it
 # (the harness fails the build if a listed case passes or an unlisted
 # case fails).
-2CMS  expected failure but parsed
-2EBW  rejected: unexpected token: scalar(value: "?foo", style: YAML.ScalarStyle.plain)
-2SXE  rejected: ScannerError(message: "mapping values are not allowed here", line: 1, column: 8, byteOffset: 7)
-3HFZ  expected failure but parsed
-4ABK  rejected: unexpected token: scalar(value: "http://foo.com", style: YAML.ScalarStyle.plain)
-4CQQ  stream mismatch
-4EJS  expected failure but parsed
-4MUZ/00  rejected: unexpected token: scalar(value: "foo", style: YAML.ScalarStyle.doubleQuoted)
-4MUZ/01  rejected: unexpected token: scalar(value: "foo", style: YAML.ScalarStyle.doubleQuoted)
-4MUZ/02  rejected: unexpected token: scalar(value: "foo", style: YAML.ScalarStyle.plain)
-4QFQ  stream mismatch
-4WA9  stream mismatch
-5LLU  expected failure but parsed
-5MUD  rejected: unexpected token: scalar(value: "foo", style: YAML.ScalarStyle.doubleQuoted)
-5T43  rejected: unexpected token: scalar(value: "key", style: YAML.ScalarStyle.doubleQuoted)
-5TRB  expected failure but parsed
-5TYM  stream mismatch
-652Z  rejected: ScannerError(message: "unexpected end of plain scalar", line: 1, column: 3, byteOffset: 2)
-6CK3  stream mismatch
-6FWR  stream mismatch
-6PBE  rejected: unexpected token: streamEnd
-6WLZ  stream mismatch
-6WPF  stream mismatch
-6XDY  stream mismatch
-6ZKB  stream mismatch
-7A4E  stream mismatch
-7T8X  stream mismatch
-8KB6  rejected: unexpected token: scalar(value: "single line", style: YAML.ScalarStyle.plain)
-9BXH  rejected: unexpected token: scalar(value: "single line", style: YAML.ScalarStyle.doubleQuoted)
-9C9N  expected failure but parsed
-9DXL  stream mismatch
-9HCY  expected failure but parsed
-9JBA  expected failure but parsed
-9KAX  rejected: unexpected token: anchor(anchor: "a2")
-9KBC  expected failure but parsed
-9MAG  expected failure but parsed
-9MMA  expected failure but parsed
-9MMW  stream mismatch
-9MQT/01  expected failure but parsed
-9SA2  rejected: unexpected token: scalar(value: "multi line", style: YAML.ScalarStyle.doubleQuoted)
-9TFX  stream mismatch
-9WXW  stream mismatch
-B63P  expected failure but parsed
-BS4K  expected failure but parsed
-C2DT  rejected: unexpected token: scalar(value: "adjacent", style: YAML.ScalarStyle.doubleQuoted)
-C2SP  expected failure but parsed
-C4HZ  stream mismatch
-CC74  stream mismatch
-CML9  expected failure but parsed
-CTN5  expected failure but parsed
-CUP7  rejected: unexpected token: anchor(anchor: "anchor")
-CVW2  expected failure but parsed
-CXX2  expected failure but parsed
-DE56/01  stream mismatch
-DE56/03  stream mismatch
-DE56/04  stream mismatch
-DE56/05  stream mismatch
-DFF7  rejected: unexpected token: flowMappingEnd
-DK4H  expected failure but parsed
-DK95/01  expected failure but parsed
-DK95/07  stream mismatch
-DWX9  stream mismatch
-EB22  expected failure but parsed
-F2C7  rejected: unexpected token: anchor(anchor: "c")
-F6MC  stream mismatch
-FH7J  rejected: unexpected token: streamEnd
-FRK4  stream mismatch
-G4RS  stream mismatch
-G5U8  expected failure but parsed
-H2RW  stream mismatch
-H7TQ  expected failure but parsed
-HM87/01  rejected: ScannerError(message: "unexpected end of plain scalar", line: 1, column: 2, byteOffset: 1)
-HMQ5  rejected: unexpected token: anchor(anchor: "a1")
-HS5T  stream mismatch
-HWV9  stream mismatch
-J7VC  stream mismatch
-JEF9/00  stream mismatch
-JEF9/01  stream mismatch
-JEF9/02  stream mismatch
-JHB9  stream mismatch
-JR7V  rejected: ScannerError(message: "unexpected end of plain scalar", line: 4, column: 5, byteOffset: 48)
-K3WX  rejected: unexpected token: scalar(value: "foo", style: YAML.ScalarStyle.doubleQuoted)
-K858  stream mismatch
-KS4U  expected failure but parsed
-L24T/00  stream mismatch
-L24T/01  stream mismatch
-LHL4  expected failure but parsed
-LX3P  rejected: ScannerError(message: "mapping values are not allowed here", line: 1, column: 7, byteOffset: 6)
-M2N8/01  rejected: unexpected token: blockMappingStart
-M5DY  stream mismatch
-M7A3  stream mismatch
-MUS6/00  expected failure but parsed
-MUS6/01  expected failure but parsed
-MUS6/02  stream mismatch
-MUS6/03  stream mismatch
-MUS6/04  stream mismatch
-MUS6/05  stream mismatch
-MUS6/06  stream mismatch
-NAT4  stream mismatch
-NB6Z  rejected: unexpected token: scalar(value: "tabs", style: YAML.ScalarStyle.plain)
-NJ66  rejected: unexpected token: scalar(value: "multi line", style: YAML.ScalarStyle.plain)
-NP9H  stream mismatch
-P2AD  stream mismatch
-P76L  stream mismatch
-P94K  stream mismatch
-PRH3  stream mismatch
-PUW8  stream mismatch
-PW8X  rejected: unexpected token: streamEnd
-Q8AD  stream mismatch
-Q9WF  stream mismatch
-QB6E  expected failure but parsed
-QLJ7  expected failure but parsed
-QT73  stream mismatch
-R4YG  stream mismatch
-RHX7  expected failure but parsed
-RXY3  expected failure but parsed
-S3PD  rejected: unexpected token: streamEnd
-S4GJ  expected failure but parsed
-S98Z  expected failure but parsed
-SBG9  rejected: unexpected token: flowSequenceStart
-SF5V  expected failure but parsed
-SKE5  rejected: unexpected token: streamEnd
-SR86  expected failure but parsed
-SU5Z  expected failure but parsed
-SU74  expected failure but parsed
-T26H  stream mismatch
-T4YY  stream mismatch
-T833  expected failure but parsed
-TL85  stream mismatch
-U3C3  stream mismatch
-U99R  expected failure but parsed
-UKK6/01  stream mismatch
-UT92  rejected: unexpected token: scalar(value: "matches %", style: YAML.ScalarStyle.plain)
-UV7Q  rejected: unexpected token: scalar(value: "x", style: YAML.ScalarStyle.plain)
-VJP3/01  rejected: unexpected token: scalar(value: "k", style: YAML.ScalarStyle.plain)
-W42U  rejected: unexpected token: streamEnd
-W4TN  stream mismatch
-W5VH  rejected: ScannerError(message: "empty anchor", line: 1, column: 4, byteOffset: 3)
-W9L4  expected failure but parsed
-WZ62  rejected: unexpected token: tag(handle: Optional("!!"), suffix: "str")
-X4QW  expected failure but parsed
-Y2GN  stream mismatch
-Y79Y/000  expected failure but parsed
-Y79Y/003  expected failure but parsed
-Y79Y/004  expected failure but parsed
-Y79Y/005  expected failure but parsed
-Y79Y/006  expected failure but parsed
-Y79Y/007  expected failure but parsed
-Y79Y/008  expected failure but parsed
-Y79Y/009  expected failure but parsed
-YJV2  expected failure but parsed
-Z9M4  stream mismatch
-ZXT5  expected failure but parsed
+2CMS  — expected failure but parsed
+2EBW  — rejected: unexpected token: scalar(value: "?foo", style: YAML.ScalarStyle.plain)
+2SXE  — rejected: ScannerError(message: "mapping values are not allowed here", line: 1, column: 8, byteOffset: 7)
+3HFZ  — expected failure but parsed
+4ABK  — rejected: unexpected token: scalar(value: "http://foo.com", style: YAML.ScalarStyle.plain)
+4EJS  — expected failure but parsed
+4MUZ/00  — rejected: unexpected token: scalar(value: "foo", style: YAML.ScalarStyle.doubleQuoted)
+4MUZ/01  — rejected: unexpected token: scalar(value: "foo", style: YAML.ScalarStyle.doubleQuoted)
+4MUZ/02  — rejected: unexpected token: scalar(value: "foo", style: YAML.ScalarStyle.plain)
+4QFQ  — stream mismatch
+4WA9  — stream mismatch
+5LLU  — expected failure but parsed
+5MUD  — rejected: unexpected token: scalar(value: "foo", style: YAML.ScalarStyle.doubleQuoted)
+5T43  — rejected: unexpected token: scalar(value: "key", style: YAML.ScalarStyle.doubleQuoted)
+5TRB  — expected failure but parsed
+5TYM  — stream mismatch
+652Z  — rejected: ScannerError(message: "unexpected end of plain scalar", line: 1, column: 3, byteOffset: 2)
+6CK3  — stream mismatch
+6FWR  — stream mismatch
+6PBE  — rejected: unexpected token: streamEnd
+6WLZ  — stream mismatch
+6WPF  — stream mismatch
+6XDY  — stream mismatch
+6ZKB  — stream mismatch
+7A4E  — stream mismatch
+7T8X  — stream mismatch
+8KB6  — rejected: unexpected token: scalar(value: "single line", style: YAML.ScalarStyle.plain)
+9BXH  — rejected: unexpected token: scalar(value: "single line", style: YAML.ScalarStyle.doubleQuoted)
+9C9N  — expected failure but parsed
+9DXL  — stream mismatch
+9HCY  — expected failure but parsed
+9JBA  — expected failure but parsed
+9KAX  — rejected: unexpected token: anchor(anchor: "a2")
+9KBC  — expected failure but parsed
+9MAG  — expected failure but parsed
+9MMA  — expected failure but parsed
+9MMW  — stream mismatch
+9MQT/01  — expected failure but parsed
+9SA2  — rejected: unexpected token: scalar(value: "multi line", style: YAML.ScalarStyle.doubleQuoted)
+9TFX  — stream mismatch
+9WXW  — stream mismatch
+B63P  — expected failure but parsed
+BS4K  — expected failure but parsed
+C2DT  — rejected: unexpected token: scalar(value: "adjacent", style: YAML.ScalarStyle.doubleQuoted)
+C2SP  — expected failure but parsed
+C4HZ  — stream mismatch
+CC74  — stream mismatch
+CML9  — expected failure but parsed
+CTN5  — expected failure but parsed
+CUP7  — rejected: unexpected token: anchor(anchor: "anchor")
+CVW2  — expected failure but parsed
+CXX2  — expected failure but parsed
+DE56/01  — stream mismatch
+DE56/03  — stream mismatch
+DE56/04  — stream mismatch
+DE56/05  — stream mismatch
+DFF7  — rejected: unexpected token: flowMappingEnd
+DK4H  — expected failure but parsed
+DK95/01  — expected failure but parsed
+DK95/07  — stream mismatch
+DWX9  — stream mismatch
+EB22  — expected failure but parsed
+F2C7  — rejected: unexpected token: anchor(anchor: "c")
+F6MC  — stream mismatch
+FH7J  — rejected: unexpected token: streamEnd
+FRK4  — stream mismatch
+G4RS  — stream mismatch
+G5U8  — expected failure but parsed
+H2RW  — stream mismatch
+H7TQ  — expected failure but parsed
+HM87/01  — rejected: ScannerError(message: "unexpected end of plain scalar", line: 1, column: 2, byteOffset: 1)
+HMQ5  — rejected: unexpected token: anchor(anchor: "a1")
+HS5T  — stream mismatch
+HWV9  — stream mismatch
+JEF9/00  — stream mismatch
+JEF9/01  — stream mismatch
+JEF9/02  — stream mismatch
+JR7V  — rejected: ScannerError(message: "unexpected end of plain scalar", line: 4, column: 5, byteOffset: 48)
+K3WX  — rejected: unexpected token: scalar(value: "foo", style: YAML.ScalarStyle.doubleQuoted)
+K858  — stream mismatch
+KS4U  — expected failure but parsed
+L24T/00  — stream mismatch
+L24T/01  — stream mismatch
+LHL4  — expected failure but parsed
+LX3P  — rejected: ScannerError(message: "mapping values are not allowed here", line: 1, column: 7, byteOffset: 6)
+M2N8/01  — rejected: unexpected token: blockMappingStart
+M7A3  — stream mismatch
+MUS6/00  — expected failure but parsed
+MUS6/01  — expected failure but parsed
+MUS6/02  — stream mismatch
+MUS6/03  — stream mismatch
+MUS6/04  — stream mismatch
+MUS6/05  — stream mismatch
+MUS6/06  — stream mismatch
+NAT4  — stream mismatch
+NB6Z  — rejected: unexpected token: scalar(value: "tabs", style: YAML.ScalarStyle.plain)
+NJ66  — rejected: unexpected token: scalar(value: "multi line", style: YAML.ScalarStyle.plain)
+NP9H  — stream mismatch
+P2AD  — stream mismatch
+P76L  — stream mismatch
+PRH3  — stream mismatch
+PUW8  — stream mismatch
+PW8X  — rejected: unexpected token: streamEnd
+Q8AD  — stream mismatch
+Q9WF  — stream mismatch
+QB6E  — expected failure but parsed
+QLJ7  — expected failure but parsed
+QT73  — stream mismatch
+R4YG  — stream mismatch
+RHX7  — expected failure but parsed
+RXY3  — expected failure but parsed
+S3PD  — rejected: unexpected token: streamEnd
+S4GJ  — expected failure but parsed
+S98Z  — expected failure but parsed
+SBG9  — rejected: unexpected token: flowSequenceStart
+SF5V  — expected failure but parsed
+SKE5  — rejected: unexpected token: streamEnd
+SR86  — expected failure but parsed
+SU5Z  — expected failure but parsed
+SU74  — expected failure but parsed
+T26H  — stream mismatch
+T4YY  — stream mismatch
+T833  — expected failure but parsed
+TL85  — stream mismatch
+U3C3  — stream mismatch
+U99R  — expected failure but parsed
+UKK6/01  — stream mismatch
+UT92  — rejected: unexpected token: scalar(value: "matches %", style: YAML.ScalarStyle.plain)
+UV7Q  — rejected: unexpected token: scalar(value: "x", style: YAML.ScalarStyle.plain)
+VJP3/01  — rejected: unexpected token: scalar(value: "k", style: YAML.ScalarStyle.plain)
+W42U  — rejected: unexpected token: streamEnd
+W4TN  — stream mismatch
+W5VH  — rejected: ScannerError(message: "empty anchor", line: 1, column: 4, byteOffset: 3)
+W9L4  — expected failure but parsed
+WZ62  — rejected: unexpected token: tag(handle: Optional("!!"), suffix: "str")
+X4QW  — expected failure but parsed
+Y2GN  — stream mismatch
+Y79Y/000  — expected failure but parsed
+Y79Y/003  — expected failure but parsed
+Y79Y/004  — expected failure but parsed
+Y79Y/005  — expected failure but parsed
+Y79Y/006  — expected failure but parsed
+Y79Y/007  — expected failure but parsed
+Y79Y/008  — expected failure but parsed
+Y79Y/009  — expected failure but parsed
+YJV2  — expected failure but parsed
+Z9M4  — stream mismatch
+ZXT5  — expected failure but parsed

@@ -57,9 +57,11 @@ extension Scanner {
             chunks.append(run)
             // Scan trailing spaces and line breaks (folding).
             let folded = scanPlainSpaces(minCol: minCol)
-            chunks.append(contentsOf: folded)
             // Stop if there are no more spaces/breaks, a comment follows,
             // or (in block context) the next line is not indented enough.
+            // The folded breaks are only part of the scalar when it
+            // continues to another content run, so append them after these
+            // checks — trailing breaks at the end of the scalar are dropped.
             if folded.isEmpty {
                 break
             }
@@ -69,6 +71,7 @@ extension Scanner {
             if flowLevel == 0 && (reader.column - 1) < minCol {
                 break
             }
+            chunks.append(contentsOf: folded)
         }
         var value = chunks.joined()
         // Trim trailing blanks (they are not part of the scalar).

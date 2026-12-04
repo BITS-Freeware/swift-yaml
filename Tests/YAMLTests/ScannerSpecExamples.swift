@@ -217,12 +217,14 @@ func testSpecExample6_10_comment_lines() throws {
 // MARK: - spec-example-6-11-multi-line-comments
 func testSpecExample6_11_multi_line_comments() throws {
     let input = "key:    # Comment\n        # lines\n  value\n\n\n"
+    // The trailing line breaks are not part of the scalar (conformance
+    // case P94K, whose input is identical, expects the value "value").
     XCTAssertEqual(try body(input),
                        [.blockMappingStart,
                        .key,
                        .scalar(value: "key", style: .plain),
                        .value,
-                       .scalar(value: "value\n\n", style: .plain),
+                       .scalar(value: "value", style: .plain),
                        .blockEnd]
     )
 }

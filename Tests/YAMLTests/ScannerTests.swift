@@ -59,11 +59,14 @@ final class ScannerTests: XCTestCase {
     }
 
     func testPlainScalarStopsAtValueIndicator() throws {
-        // `a: b` -> key scalar, value indicator, value scalar.
+        // `a: b` -> block mapping with key scalar, value indicator, value scalar.
         XCTAssertEqual(try body("a: b"),
-                       [.scalar(value: "a", style: .plain),
+                       [.blockMappingStart,
+                        .key,
+                        .scalar(value: "a", style: .plain),
                         .value,
-                        .scalar(value: "b", style: .plain)])
+                        .scalar(value: "b", style: .plain),
+                        .blockEnd])
     }
 
     func testPlainScalarColonNotFollowedByBlankIsPartOfScalar() throws {
@@ -243,14 +246,14 @@ final class ScannerTests: XCTestCase {
 
     func testTagSuffix() throws {
         XCTAssertEqual(try body("!tag foo"),
-                       [.tag(handle: nil, suffix: "tag"),
+                       [.tag(handle: "!", suffix: "tag"),
                         .scalar(value: "foo", style: .plain)])
     }
 
     func testTagHandleAndSuffix() throws {
-        // `!e!foo` -> handle `!e`, suffix `foo`.
+        // `!e!foo` -> handle `!e!`, suffix `foo`.
         XCTAssertEqual(try body("!e!foo"),
-                       [.tag(handle: "!e", suffix: "foo")])
+                       [.tag(handle: "!e!", suffix: "foo")])
     }
 
     func testVerbatimTag() throws {
@@ -272,6 +275,7 @@ final class ScannerTests: XCTestCase {
     func testFlowMapping() throws {
         XCTAssertEqual(try body("{a: b}"),
                        [.flowMappingStart,
+                        .key,
                         .scalar(value: "a", style: .plain),
                         .value,
                         .scalar(value: "b", style: .plain),
@@ -282,6 +286,7 @@ final class ScannerTests: XCTestCase {
         XCTAssertEqual(try body("[{a: 1}, [2]]"),
                        [.flowSequenceStart,
                         .flowMappingStart,
+                        .key,
                         .scalar(value: "a", style: .plain),
                         .value,
                         .scalar(value: "1", style: .plain),
@@ -307,20 +312,26 @@ final class ScannerTests: XCTestCase {
 
     func testBlockSequence() throws {
         XCTAssertEqual(try body("- a\n- b"),
-                       [.blockEntry,
+                       [.blockSequenceStart,
+                        .blockEntry,
                         .scalar(value: "a", style: .plain),
                         .blockEntry,
-                        .scalar(value: "b", style: .plain)])
+                        .scalar(value: "b", style: .plain),
+                        .blockEnd])
     }
 
     func testBlockMapping() throws {
         XCTAssertEqual(try body("a: 1\nb: 2"),
-                       [.scalar(value: "a", style: .plain),
+                       [.blockMappingStart,
+                        .key,
+                        .scalar(value: "a", style: .plain),
                         .value,
                         .scalar(value: "1", style: .plain),
+                        .key,
                         .scalar(value: "b", style: .plain),
                         .value,
-                        .scalar(value: "2", style: .plain)])
+                        .scalar(value: "2", style: .plain),
+                        .blockEnd])
     }
 
     func testBlockSequenceDashNotFollowedByBlankIsPlainScalar() throws {
@@ -331,7 +342,7 @@ final class ScannerTests: XCTestCase {
 
     func testKeyIndicator() throws {
         XCTAssertEqual(try body("? key"),
-                       [.key, .scalar(value: "key", style: .plain)])
+                       [.blockMappingStart, .key, .scalar(value: "key", style: .plain), .blockEnd])
     }
 
     // MARK: - Document markers

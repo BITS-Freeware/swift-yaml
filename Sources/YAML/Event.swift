@@ -3,8 +3,8 @@ import Foundation
 /// A single YAML event, matching the YAML 1.2.2 event model and the
 /// yaml-test-suite `test.event` line format.
 ///
-/// See `docs/decisions/0001-test-suite-layout.md` for the exact rendering
-/// rules. The `test.event` oracle is produced by
+/// The parser (M2) turns a token stream into a sequence of these events.
+/// The `test.event` oracle is produced by
 /// `YAML::PP::Common::event_to_test_suite` with `{ flow => 1 }`.
 public enum Event: Equatable, Sendable {
     case streamStart
@@ -30,26 +30,6 @@ public enum Event: Equatable, Sendable {
         tag: String?
     )
     case sequenceEnd
-}
-
-/// The five scalar styles, in the order the test suite renders them.
-public enum ScalarStyle: Equatable, Sendable {
-    case plain
-    case singleQuoted
-    case doubleQuoted
-    case literal
-    case folded
-
-    /// The one-character style marker used in `test.event` lines.
-    var marker: String {
-        switch self {
-        case .plain: return ":"
-        case .singleQuoted: return "'"
-        case .doubleQuoted: return "\""
-        case .literal: return "|"
-        case .folded: return ">"
-        }
-    }
 }
 
 // MARK: - Rendering to `test.event` lines

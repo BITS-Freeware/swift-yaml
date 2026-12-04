@@ -60,27 +60,17 @@ private func makeCase(id: String, dir: URL) throws -> SuiteCase {
     return SuiteCase(id: id, dir: dir, input: input, oracle: oracle, mustFail: mustFail)
 }
 
-/// The M0 parser stub.
+/// The M2 parser pipeline: scan the input into tokens, then parse the
+/// tokens into events.
 ///
-/// It handles the empty document (a stream with no content) and rejects
-/// everything else. This is the baseline the conformance harness runs
-/// against at M0; the real scanner/parser replace it in M1/M2.
-enum StubParser {
+/// This replaces the M0 `StubParser`. The scanner handles BOM/encoding
+/// (see `Reader.decode`) and the parser turns the token stream into the
+/// event model.
+enum ParserPipeline {
     static func parse(_ input: String) throws -> [Event] {
-        // Strip a leading BOM if present.
-        var s = input
-        if s.hasPrefix("\u{FEFF}") { s = String(s.dropFirst()) }
-        // An empty (or whitespace/comment-only) document is just a stream.
-        // For M0 we treat only the truly-empty input as parseable; the real
-        // scanner handles whitespace and comments in M1.
-        if s.isEmpty {
-            return [.streamStart, .streamEnd]
-        }
-        throw StubError.notImplemented
-    }
-
-    enum StubError: Error {
-        case notImplemented
+        let scanner = try Scanner(input)
+        let tokens = try scanner.all()
+        return try Parser(tokens).parse()
     }
 }
 
@@ -118,6 +108,10 @@ func runConformance(suiteDir: URL, expectedFailuresPath: URL) throws -> (report:
     var report = lines.joined(separator: "\n")
     report += "\n\n"
     report += "Passing: \(passing) of \(cases.count)\n"
+    // TEMP: dump the full report for inspection during M2 development.
+    // Written next to the suite so no local paths leak into the repo.
+    let reportURL = suiteDir.appendingPathComponent("conformance-report.txt")
+    try? report.write(to: reportURL, atomically: true, encoding: .utf8)
 
     if !unexpectedFailures.isEmpty {
         report += "\nUNEXPECTED FAILURES (not in expected-failures.txt):\n"
@@ -141,7 +135,7 @@ private struct CaseResult {
 
 private func evaluate(_ c: SuiteCase) -> CaseResult {
     do {
-        let events = try StubParser.parse(c.input)
+        let events = try ParserPipeline.parse(c.input)
         let rendered = renderEvents(events)
         if c.mustFail {
             // We were supposed to reject but produced a stream.

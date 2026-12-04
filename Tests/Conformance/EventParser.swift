@@ -1,4 +1,5 @@
 import Foundation
+@testable import YAML
 
 /// Parse `test.event` text (one event per line) back into events.
 ///

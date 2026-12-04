@@ -31,5 +31,10 @@ let package = Package(
             dependencies: ["YAML"],
             path: "Tools/SpecDump"
         ),
+        .executableTarget(
+            name: "Probe",
+            dependencies: ["YAML"],
+            path: "Tools/Probe"
+        ),
     ]
 )

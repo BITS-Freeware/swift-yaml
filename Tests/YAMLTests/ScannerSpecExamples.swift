@@ -33,12 +33,16 @@ final class ScannerSpecExamples: XCTestCase {
 func testSpecExample5_12_tabs_and_spaces() throws {
     let input = "# Tabs and spaces\nquoted: \"Quoted \t\"\nblock:\t|\n  void main() {\n  \tprintf(\"Hello, world!\\n\");\n  }\n"
     XCTAssertEqual(try body(input),
-                       [.scalar(value: "quoted", style: .plain),
+                       [.blockMappingStart,
+                       .key,
+                       .scalar(value: "quoted", style: .plain),
                        .value,
                        .scalar(value: "Quoted \t", style: .doubleQuoted),
+                       .key,
                        .scalar(value: "block", style: .plain),
                        .value,
-                       .scalar(value: "void main() {\n\tprintf(\"Hello, world!\\n\");\n}\n", style: .literal)]
+                       .scalar(value: "void main() {\n\tprintf(\"Hello, world!\\n\");\n}\n", style: .literal),
+                       .blockEnd]
     )
 }
 
@@ -46,21 +50,28 @@ func testSpecExample5_12_tabs_and_spaces() throws {
 func testSpecExample5_3_block_structure_indicators() throws {
     let input = "sequence:\n- one\n- two\nmapping:\n  ? sky\n  : blue\n  sea : green\n"
     XCTAssertEqual(try body(input),
-                       [.scalar(value: "sequence", style: .plain),
+                       [.blockMappingStart,
+                       .key,
+                       .scalar(value: "sequence", style: .plain),
                        .value,
                        .blockEntry,
                        .scalar(value: "one", style: .plain),
                        .blockEntry,
                        .scalar(value: "two", style: .plain),
+                       .key,
                        .scalar(value: "mapping", style: .plain),
                        .value,
+                       .blockMappingStart,
                        .key,
                        .scalar(value: "sky", style: .plain),
                        .value,
                        .scalar(value: "blue", style: .plain),
+                       .key,
                        .scalar(value: "sea", style: .plain),
                        .value,
-                       .scalar(value: "green", style: .plain)]
+                       .scalar(value: "green", style: .plain),
+                       .blockEnd,
+                       .blockEnd]
     )
 }
 
@@ -68,7 +79,9 @@ func testSpecExample5_3_block_structure_indicators() throws {
 func testSpecExample5_4_flow_collection_indicators() throws {
     let input = "sequence: [ one, two, ]\nmapping: { sky: blue, sea: green }\n"
     XCTAssertEqual(try body(input),
-                       [.scalar(value: "sequence", style: .plain),
+                       [.blockMappingStart,
+                       .key,
+                       .scalar(value: "sequence", style: .plain),
                        .value,
                        .flowSequenceStart,
                        .scalar(value: "one", style: .plain),
@@ -76,17 +89,21 @@ func testSpecExample5_4_flow_collection_indicators() throws {
                        .scalar(value: "two", style: .plain),
                        .flowEntry,
                        .flowSequenceEnd,
+                       .key,
                        .scalar(value: "mapping", style: .plain),
                        .value,
                        .flowMappingStart,
+                       .key,
                        .scalar(value: "sky", style: .plain),
                        .value,
                        .scalar(value: "blue", style: .plain),
                        .flowEntry,
+                       .key,
                        .scalar(value: "sea", style: .plain),
                        .value,
                        .scalar(value: "green", style: .plain),
-                       .flowMappingEnd]
+                       .flowMappingEnd,
+                       .blockEnd]
     )
 }
 
@@ -102,14 +119,18 @@ func testSpecExample5_5_comment_indicator() throws {
 func testSpecExample5_6_node_property_indicators() throws {
     let input = "anchored: !local &anchor value\nalias: *anchor\n"
     XCTAssertEqual(try body(input),
-                       [.scalar(value: "anchored", style: .plain),
+                       [.blockMappingStart,
+                       .key,
+                       .scalar(value: "anchored", style: .plain),
                        .value,
-                       .tag(handle: nil, suffix: "local"),
+                       .tag(handle: "!", suffix: "local"),
                        .anchor(anchor: "anchor"),
                        .scalar(value: "value", style: .plain),
+                       .key,
                        .scalar(value: "alias", style: .plain),
                        .value,
-                       .alias(anchor: "anchor")]
+                       .alias(anchor: "anchor"),
+                       .blockEnd]
     )
 }
 
@@ -117,12 +138,16 @@ func testSpecExample5_6_node_property_indicators() throws {
 func testSpecExample5_7_block_scalar_indicators() throws {
     let input = "literal: |\n  some\n  text\nfolded: >\n  some\n  text\n"
     XCTAssertEqual(try body(input),
-                       [.scalar(value: "literal", style: .plain),
+                       [.blockMappingStart,
+                       .key,
+                       .scalar(value: "literal", style: .plain),
                        .value,
                        .scalar(value: "some\ntext\n", style: .literal),
+                       .key,
                        .scalar(value: "folded", style: .plain),
                        .value,
-                       .scalar(value: "some text\n", style: .folded)]
+                       .scalar(value: "some text\n", style: .folded),
+                       .blockEnd]
     )
 }
 
@@ -130,12 +155,16 @@ func testSpecExample5_7_block_scalar_indicators() throws {
 func testSpecExample5_8_quoted_scalar_indicators() throws {
     let input = "single: 'text'\ndouble: \"text\"\n"
     XCTAssertEqual(try body(input),
-                       [.scalar(value: "single", style: .plain),
+                       [.blockMappingStart,
+                       .key,
+                       .scalar(value: "single", style: .plain),
                        .value,
                        .scalar(value: "text", style: .singleQuoted),
+                       .key,
                        .scalar(value: "double", style: .plain),
                        .value,
-                       .scalar(value: "text", style: .doubleQuoted)]
+                       .scalar(value: "text", style: .doubleQuoted),
+                       .blockEnd]
     )
 }
 
@@ -153,11 +182,16 @@ func testSpecExample5_9_directive_indicator() throws {
 func testSpecExample6_1_indentation_spaces() throws {
     let input = "  # Leading comment line spaces are\n   # neither content nor indentation.\n    \nNot indented:\n By one space: |\n    By four\n      spaces\n Flow style: [    # Leading spaces\n   By two,        # in flow style\n  Also by two,    # are neither\n  \tStill by two   # content nor\n    ]             # indentation.\n"
     XCTAssertEqual(try body(input),
-                       [.scalar(value: "Not indented", style: .plain),
+                       [.blockMappingStart,
+                       .key,
+                       .scalar(value: "Not indented", style: .plain),
                        .value,
+                       .blockMappingStart,
+                       .key,
                        .scalar(value: "By one space", style: .plain),
                        .value,
                        .scalar(value: "By four\n  spaces\n", style: .literal),
+                       .key,
                        .scalar(value: "Flow style", style: .plain),
                        .value,
                        .flowSequenceStart,
@@ -166,7 +200,9 @@ func testSpecExample6_1_indentation_spaces() throws {
                        .scalar(value: "Also by two", style: .plain),
                        .flowEntry,
                        .scalar(value: "Still by two", style: .plain),
-                       .flowSequenceEnd]
+                       .flowSequenceEnd,
+                       .blockEnd,
+                       .blockEnd]
     )
 }
 
@@ -182,9 +218,12 @@ func testSpecExample6_10_comment_lines() throws {
 func testSpecExample6_11_multi_line_comments() throws {
     let input = "key:    # Comment\n        # lines\n  value\n\n\n"
     XCTAssertEqual(try body(input),
-                       [.scalar(value: "key", style: .plain),
+                       [.blockMappingStart,
+                       .key,
+                       .scalar(value: "key", style: .plain),
                        .value,
-                       .scalar(value: "value\n\n", style: .plain)]
+                       .scalar(value: "value\n\n", style: .plain),
+                       .blockEnd]
     )
 }
 
@@ -193,21 +232,29 @@ func testSpecExample6_12_separation_spaces() throws {
     let input = "{ first: Sammy, last: Sosa }:\n# Statistics:\n  hr:  # Home runs\n     65\n  avg: # Average\n   0.278\n"
     XCTAssertEqual(try body(input),
                        [.flowMappingStart,
+                       .key,
                        .scalar(value: "first", style: .plain),
                        .value,
                        .scalar(value: "Sammy", style: .plain),
                        .flowEntry,
+                       .key,
                        .scalar(value: "last", style: .plain),
                        .value,
                        .scalar(value: "Sosa", style: .plain),
                        .flowMappingEnd,
+                       .blockMappingStart,
                        .value,
+                       .blockEnd,
+                       .blockMappingStart,
+                       .key,
                        .scalar(value: "hr", style: .plain),
                        .value,
                        .scalar(value: "65", style: .plain),
+                       .key,
                        .scalar(value: "avg", style: .plain),
                        .value,
-                       .scalar(value: "0.278", style: .plain)]
+                       .scalar(value: "0.278", style: .plain),
+                       .blockEnd]
     )
 }
 
@@ -236,7 +283,7 @@ func testSpecExample6_16_tag_directive() throws {
     XCTAssertEqual(try body(input),
                        [.tagDirective(handle: "!yaml!", prefix: "tag:yaml.org,2002:"),
                        .documentStart,
-                       .tag(handle: "!yaml", suffix: "str"),
+                       .tag(handle: "!yaml!", suffix: "str"),
                        .scalar(value: "foo", style: .doubleQuoted)]
     )
 }
@@ -245,12 +292,12 @@ func testSpecExample6_16_tag_directive() throws {
 func testSpecExample6_18_primary_tag_handle() throws {
     let input = "# Private\n!foo \"bar\"\n...\n# Global\n%TAG ! tag:example.com,2000:app/\n---\n!foo \"bar\"\n"
     XCTAssertEqual(try body(input),
-                       [.tag(handle: nil, suffix: "foo"),
+                       [.tag(handle: "!", suffix: "foo"),
                        .scalar(value: "bar", style: .doubleQuoted),
                        .documentEnd,
                        .tagDirective(handle: "!", prefix: "tag:example.com,2000:app/"),
                        .documentStart,
-                       .tag(handle: nil, suffix: "foo"),
+                       .tag(handle: "!", suffix: "foo"),
                        .scalar(value: "bar", style: .doubleQuoted)]
     )
 }
@@ -261,7 +308,7 @@ func testSpecExample6_19_secondary_tag_handle() throws {
     XCTAssertEqual(try body(input),
                        [.tagDirective(handle: "!!", prefix: "tag:example.com,2000:app/"),
                        .documentStart,
-                       .tag(handle: "!", suffix: "int"),
+                       .tag(handle: "!!", suffix: "int"),
                        .scalar(value: "1 - 3", style: .plain)]
     )
 }
@@ -270,16 +317,22 @@ func testSpecExample6_19_secondary_tag_handle() throws {
 func testSpecExample6_2_indentation_indicators() throws {
     let input = "? a\n: -\tb\n  -  -\tc\n     - d\n"
     XCTAssertEqual(try body(input),
-                       [.key,
+                       [.blockMappingStart,
+                       .key,
                        .scalar(value: "a", style: .plain),
                        .value,
+                       .blockSequenceStart,
                        .blockEntry,
                        .scalar(value: "b", style: .plain),
                        .blockEntry,
+                       .blockSequenceStart,
                        .blockEntry,
                        .scalar(value: "c", style: .plain),
                        .blockEntry,
-                       .scalar(value: "d", style: .plain)]
+                       .scalar(value: "d", style: .plain),
+                       .blockEnd,
+                       .blockEnd,
+                       .blockEnd]
     )
 }
 
@@ -289,7 +342,7 @@ func testSpecExample6_20_tag_handles() throws {
     XCTAssertEqual(try body(input),
                        [.tagDirective(handle: "!e!", prefix: "tag:example.com,2000:app/"),
                        .documentStart,
-                       .tag(handle: "!e", suffix: "foo"),
+                       .tag(handle: "!e!", suffix: "foo"),
                        .scalar(value: "bar", style: .doubleQuoted)]
     )
 }
@@ -300,12 +353,12 @@ func testSpecExample6_21_local_tag_prefix() throws {
     XCTAssertEqual(try body(input),
                        [.tagDirective(handle: "!m!", prefix: "!my-"),
                        .documentStart,
-                       .tag(handle: "!m", suffix: "light"),
+                       .tag(handle: "!m!", suffix: "light"),
                        .scalar(value: "fluorescent", style: .plain),
                        .documentEnd,
                        .tagDirective(handle: "!m!", prefix: "!my-"),
                        .documentStart,
-                       .tag(handle: "!m", suffix: "light"),
+                       .tag(handle: "!m!", suffix: "light"),
                        .scalar(value: "green", style: .plain)]
     )
 }
@@ -316,9 +369,11 @@ func testSpecExample6_22_global_tag_prefix() throws {
     XCTAssertEqual(try body(input),
                        [.tagDirective(handle: "!e!", prefix: "tag:example.com,2000:app/"),
                        .documentStart,
+                       .blockSequenceStart,
                        .blockEntry,
-                       .tag(handle: "!e", suffix: "foo"),
-                       .scalar(value: "bar", style: .doubleQuoted)]
+                       .tag(handle: "!e!", suffix: "foo"),
+                       .scalar(value: "bar", style: .doubleQuoted),
+                       .blockEnd]
     )
 }
 
@@ -326,14 +381,20 @@ func testSpecExample6_22_global_tag_prefix() throws {
 func testSpecExample6_23_node_properties() throws {
     let input = "!!str &a1 \"foo\":\n  !!str bar\n&a2 baz : *a1\n"
     XCTAssertEqual(try body(input),
-                       [.tag(handle: "!", suffix: "str"),
+                       [.blockMappingStart,
+                       .key,
+                       .tag(handle: "!!", suffix: "str"),
                        .anchor(anchor: "a1"),
                        .scalar(value: "foo", style: .doubleQuoted),
                        .value,
-                       .tag(handle: "!", suffix: "str"),
-                       .scalar(value: "bar &a2 baz", style: .plain),
+                       .tag(handle: "!!", suffix: "str"),
+                       .scalar(value: "bar", style: .plain),
+                       .key,
+                       .anchor(anchor: "a2"),
+                       .scalar(value: "baz", style: .plain),
                        .value,
-                       .alias(anchor: "a1")]
+                       .alias(anchor: "a1"),
+                       .blockEnd]
     )
 }
 
@@ -341,11 +402,14 @@ func testSpecExample6_23_node_properties() throws {
 func testSpecExample6_24_verbatim_tags() throws {
     let input = "!<tag:yaml.org,2002:str> foo :\n  !<!bar> baz\n"
     XCTAssertEqual(try body(input),
-                       [.tag(handle: nil, suffix: "tag:yaml.org,2002:str"),
+                       [.blockMappingStart,
+                       .key,
+                       .tag(handle: nil, suffix: "tag:yaml.org,2002:str"),
                        .scalar(value: "foo", style: .plain),
                        .value,
                        .tag(handle: nil, suffix: "!bar"),
-                       .scalar(value: "baz", style: .plain)]
+                       .scalar(value: "baz", style: .plain),
+                       .blockEnd]
     )
 }
 
@@ -355,15 +419,17 @@ func testSpecExample6_26_tag_shorthands() throws {
     XCTAssertEqual(try body(input),
                        [.tagDirective(handle: "!e!", prefix: "tag:example.com,2000:app/"),
                        .documentStart,
+                       .blockSequenceStart,
                        .blockEntry,
-                       .tag(handle: nil, suffix: "local"),
+                       .tag(handle: "!", suffix: "local"),
                        .scalar(value: "foo", style: .plain),
                        .blockEntry,
-                       .tag(handle: "!", suffix: "str"),
+                       .tag(handle: "!!", suffix: "str"),
                        .scalar(value: "bar", style: .plain),
                        .blockEntry,
-                       .tag(handle: "!e", suffix: "tag%21"),
-                       .scalar(value: "baz", style: .plain)]
+                       .tag(handle: "!e!", suffix: "tag%21"),
+                       .scalar(value: "baz", style: .plain),
+                       .blockEnd]
     )
 }
 
@@ -371,13 +437,15 @@ func testSpecExample6_26_tag_shorthands() throws {
 func testSpecExample6_28_non_specific_tags() throws {
     let input = "# Assuming conventional resolution:\n- \"12\"\n- 12\n- ! 12\n"
     XCTAssertEqual(try body(input),
-                       [.blockEntry,
+                       [.blockSequenceStart,
+                       .blockEntry,
                        .scalar(value: "12", style: .doubleQuoted),
                        .blockEntry,
                        .scalar(value: "12", style: .plain),
                        .blockEntry,
-                       .tag(handle: nil, suffix: ""),
-                       .scalar(value: "12", style: .plain)]
+                       .tag(handle: "!", suffix: ""),
+                       .scalar(value: "12", style: .plain),
+                       .blockEnd]
     )
 }
 
@@ -385,13 +453,17 @@ func testSpecExample6_28_non_specific_tags() throws {
 func testSpecExample6_29_node_anchors() throws {
     let input = "First occurrence: &anchor Value\nSecond occurrence: *anchor\n"
     XCTAssertEqual(try body(input),
-                       [.scalar(value: "First occurrence", style: .plain),
+                       [.blockMappingStart,
+                       .key,
+                       .scalar(value: "First occurrence", style: .plain),
                        .value,
                        .anchor(anchor: "anchor"),
                        .scalar(value: "Value", style: .plain),
+                       .key,
                        .scalar(value: "Second occurrence", style: .plain),
                        .value,
-                       .alias(anchor: "anchor")]
+                       .alias(anchor: "anchor"),
+                       .blockEnd]
     )
 }
 
@@ -399,15 +471,22 @@ func testSpecExample6_29_node_anchors() throws {
 func testSpecExample6_3_separation_spaces() throws {
     let input = "- foo:\t bar\n- - baz\n  -\tbaz\n"
     XCTAssertEqual(try body(input),
-                       [.blockEntry,
+                       [.blockSequenceStart,
+                       .blockEntry,
+                       .blockMappingStart,
+                       .key,
                        .scalar(value: "foo", style: .plain),
                        .value,
                        .scalar(value: "bar", style: .plain),
+                       .blockEnd,
                        .blockEntry,
+                       .blockSequenceStart,
                        .blockEntry,
                        .scalar(value: "baz", style: .plain),
                        .blockEntry,
-                       .scalar(value: "baz", style: .plain)]
+                       .scalar(value: "baz", style: .plain),
+                       .blockEnd,
+                       .blockEnd]
     )
 }
 
@@ -415,15 +494,20 @@ func testSpecExample6_3_separation_spaces() throws {
 func testSpecExample6_4_line_prefixes() throws {
     let input = "plain: text\n  lines\nquoted: \"text\n  \tlines\"\nblock: |\n  text\n   \tlines\n"
     XCTAssertEqual(try body(input),
-                       [.scalar(value: "plain", style: .plain),
+                       [.blockMappingStart,
+                       .key,
+                       .scalar(value: "plain", style: .plain),
                        .value,
                        .scalar(value: "text lines", style: .plain),
+                       .key,
                        .scalar(value: "quoted", style: .plain),
                        .value,
                        .scalar(value: "text lines", style: .doubleQuoted),
+                       .key,
                        .scalar(value: "block", style: .plain),
                        .value,
-                       .scalar(value: "text\n \tlines\n", style: .literal)]
+                       .scalar(value: "text\n \tlines\n", style: .literal),
+                       .blockEnd]
     )
 }
 
@@ -431,12 +515,16 @@ func testSpecExample6_4_line_prefixes() throws {
 func testSpecExample6_5_empty_lines() throws {
     let input = "Folding:\n  \"Empty line\n   \t\n  as a line feed\"\nChomping: |\n  Clipped empty lines\n \n\n"
     XCTAssertEqual(try body(input),
-                       [.scalar(value: "Folding", style: .plain),
+                       [.blockMappingStart,
+                       .key,
+                       .scalar(value: "Folding", style: .plain),
                        .value,
                        .scalar(value: "Empty line\nas a line feed", style: .doubleQuoted),
+                       .key,
                        .scalar(value: "Chomping", style: .plain),
                        .value,
-                       .scalar(value: "Clipped empty lines\n", style: .literal)]
+                       .scalar(value: "Clipped empty lines\n", style: .literal),
+                       .blockEnd]
     )
 }
 
@@ -468,9 +556,12 @@ func testSpecExample6_8_flow_folding() throws {
 func testSpecExample6_9_separated_comment() throws {
     let input = "key:    # Comment\n  value\n"
     XCTAssertEqual(try body(input),
-                       [.scalar(value: "key", style: .plain),
+                       [.blockMappingStart,
+                       .key,
+                       .scalar(value: "key", style: .plain),
                        .value,
-                       .scalar(value: "value", style: .plain)]
+                       .scalar(value: "value", style: .plain),
+                       .blockEnd]
     )
 }
 
@@ -478,20 +569,26 @@ func testSpecExample6_9_separated_comment() throws {
 func testSpecExample7_1_alias_nodes() throws {
     let input = "First occurrence: &anchor Foo\nSecond occurrence: *anchor\nOverride anchor: &anchor Bar\nReuse anchor: *anchor\n"
     XCTAssertEqual(try body(input),
-                       [.scalar(value: "First occurrence", style: .plain),
+                       [.blockMappingStart,
+                       .key,
+                       .scalar(value: "First occurrence", style: .plain),
                        .value,
                        .anchor(anchor: "anchor"),
                        .scalar(value: "Foo", style: .plain),
+                       .key,
                        .scalar(value: "Second occurrence", style: .plain),
                        .value,
                        .alias(anchor: "anchor"),
+                       .key,
                        .scalar(value: "Override anchor", style: .plain),
                        .value,
                        .anchor(anchor: "anchor"),
                        .scalar(value: "Bar", style: .plain),
+                       .key,
                        .scalar(value: "Reuse anchor", style: .plain),
                        .value,
-                       .alias(anchor: "anchor")]
+                       .alias(anchor: "anchor"),
+                       .blockEnd]
     )
 }
 
@@ -499,7 +596,8 @@ func testSpecExample7_1_alias_nodes() throws {
 func testSpecExample7_10_plain_characters() throws {
     let input = "# Outside flow collection:\n- ::vector\n- \": - ()\"\n- Up, up, and away!\n- -123\n- http://example.com/foo#bar\n# Inside flow collection:\n- [ ::vector,\n  \": - ()\",\n  \"Up, up and away!\",\n  -123,\n  http://example.com/foo#bar ]\n"
     XCTAssertEqual(try body(input),
-                       [.blockEntry,
+                       [.blockSequenceStart,
+                       .blockEntry,
                        .scalar(value: "::vector", style: .plain),
                        .blockEntry,
                        .scalar(value: ": - ()", style: .doubleQuoted),
@@ -520,7 +618,8 @@ func testSpecExample7_10_plain_characters() throws {
                        .scalar(value: "-123", style: .plain),
                        .flowEntry,
                        .scalar(value: "http://example.com/foo#bar", style: .plain),
-                       .flowSequenceEnd]
+                       .flowSequenceEnd,
+                       .blockEnd]
     )
 }
 
@@ -528,14 +627,18 @@ func testSpecExample7_10_plain_characters() throws {
 func testSpecExample7_11_plain_implicit_keys() throws {
     let input = "implicit block key : [\n  implicit flow key : value,\n ]\n"
     XCTAssertEqual(try body(input),
-                       [.scalar(value: "implicit block key", style: .plain),
+                       [.blockMappingStart,
+                       .key,
+                       .scalar(value: "implicit block key", style: .plain),
                        .value,
                        .flowSequenceStart,
+                       .key,
                        .scalar(value: "implicit flow key", style: .plain),
                        .value,
                        .scalar(value: "value", style: .plain),
                        .flowEntry,
-                       .flowSequenceEnd]
+                       .flowSequenceEnd,
+                       .blockEnd]
     )
 }
 
@@ -552,7 +655,8 @@ func testSpecExample7_12_plain_lines() throws {
 func testSpecExample7_13_flow_sequence() throws {
     let input = "- [ one, two, ]\n- [three ,four]\n"
     XCTAssertEqual(try body(input),
-                       [.blockEntry,
+                       [.blockSequenceStart,
+                       .blockEntry,
                        .flowSequenceStart,
                        .scalar(value: "one", style: .plain),
                        .flowEntry,
@@ -564,7 +668,8 @@ func testSpecExample7_13_flow_sequence() throws {
                        .scalar(value: "three", style: .plain),
                        .flowEntry,
                        .scalar(value: "four", style: .plain),
-                       .flowSequenceEnd]
+                       .flowSequenceEnd,
+                       .blockEnd]
     )
 }
 
@@ -583,6 +688,7 @@ func testSpecExample7_14_flow_sequence_entries() throws {
                        .scalar(value: "nested", style: .plain),
                        .flowSequenceEnd,
                        .flowEntry,
+                       .key,
                        .scalar(value: "single", style: .plain),
                        .value,
                        .scalar(value: "pair", style: .plain),
@@ -595,12 +701,15 @@ func testSpecExample7_14_flow_sequence_entries() throws {
 func testSpecExample7_15_flow_mappings() throws {
     let input = "- { one : two , three: four , }\n- {five: six,seven : eight}\n"
     XCTAssertEqual(try body(input),
-                       [.blockEntry,
+                       [.blockSequenceStart,
+                       .blockEntry,
                        .flowMappingStart,
+                       .key,
                        .scalar(value: "one", style: .plain),
                        .value,
                        .scalar(value: "two", style: .plain),
                        .flowEntry,
+                       .key,
                        .scalar(value: "three", style: .plain),
                        .value,
                        .scalar(value: "four", style: .plain),
@@ -608,14 +717,17 @@ func testSpecExample7_15_flow_mappings() throws {
                        .flowMappingEnd,
                        .blockEntry,
                        .flowMappingStart,
+                       .key,
                        .scalar(value: "five", style: .plain),
                        .value,
                        .scalar(value: "six", style: .plain),
                        .flowEntry,
+                       .key,
                        .scalar(value: "seven", style: .plain),
                        .value,
                        .scalar(value: "eight", style: .plain),
-                       .flowMappingEnd]
+                       .flowMappingEnd,
+                       .blockEnd]
     )
 }
 
@@ -629,6 +741,7 @@ func testSpecExample7_16_flow_mapping_entries() throws {
                        .value,
                        .scalar(value: "entry", style: .plain),
                        .flowEntry,
+                       .key,
                        .scalar(value: "implicit", style: .plain),
                        .value,
                        .scalar(value: "entry", style: .plain),
@@ -646,10 +759,12 @@ func testSpecExample7_18_flow_mapping_adjacent_values() throws {
                        .scalar(value: "adjacent", style: .doubleQuoted),
                        .scalar(value: ":value", style: .plain),
                        .flowEntry,
+                       .key,
                        .scalar(value: "readable", style: .doubleQuoted),
                        .value,
                        .scalar(value: "value", style: .plain),
                        .flowEntry,
+                       .key,
                        .scalar(value: "empty", style: .doubleQuoted),
                        .value,
                        .flowMappingEnd]
@@ -661,6 +776,7 @@ func testSpecExample7_19_single_pair_flow_mappings() throws {
     let input = "[\nfoo: bar\n]\n"
     XCTAssertEqual(try body(input),
                        [.flowSequenceStart,
+                       .key,
                        .scalar(value: "foo", style: .plain),
                        .value,
                        .scalar(value: "bar", style: .plain),
@@ -673,10 +789,11 @@ func testSpecExample7_2_empty_content() throws {
     let input = "{\n  foo : !!str,\n  !!str : bar,\n}\n"
     XCTAssertEqual(try body(input),
                        [.flowMappingStart,
+                       .key,
                        .scalar(value: "foo", style: .plain),
                        .value,
-                       .tag(handle: "!", suffix: "str,"),
-                       .tag(handle: "!", suffix: "str"),
+                       .tag(handle: "!!", suffix: "str,"),
+                       .tag(handle: "!!", suffix: "str"),
                        .value,
                        .scalar(value: "bar", style: .plain),
                        .flowEntry,
@@ -701,7 +818,8 @@ func testSpecExample7_20_single_pair_explicit_entry() throws {
 func testSpecExample7_23_flow_content() throws {
     let input = "- [ a, b ]\n- { a: b }\n- \"a\"\n- 'b'\n- c\n"
     XCTAssertEqual(try body(input),
-                       [.blockEntry,
+                       [.blockSequenceStart,
+                       .blockEntry,
                        .flowSequenceStart,
                        .scalar(value: "a", style: .plain),
                        .flowEntry,
@@ -709,6 +827,7 @@ func testSpecExample7_23_flow_content() throws {
                        .flowSequenceEnd,
                        .blockEntry,
                        .flowMappingStart,
+                       .key,
                        .scalar(value: "a", style: .plain),
                        .value,
                        .scalar(value: "b", style: .plain),
@@ -718,7 +837,8 @@ func testSpecExample7_23_flow_content() throws {
                        .blockEntry,
                        .scalar(value: "b", style: .singleQuoted),
                        .blockEntry,
-                       .scalar(value: "c", style: .plain)]
+                       .scalar(value: "c", style: .plain),
+                       .blockEnd]
     )
 }
 
@@ -726,8 +846,9 @@ func testSpecExample7_23_flow_content() throws {
 func testSpecExample7_24_flow_nodes() throws {
     let input = "- !!str \"a\"\n- 'b'\n- &anchor \"c\"\n- *anchor\n- !!str\n"
     XCTAssertEqual(try body(input),
-                       [.blockEntry,
-                       .tag(handle: "!", suffix: "str"),
+                       [.blockSequenceStart,
+                       .blockEntry,
+                       .tag(handle: "!!", suffix: "str"),
                        .scalar(value: "a", style: .doubleQuoted),
                        .blockEntry,
                        .scalar(value: "b", style: .singleQuoted),
@@ -737,7 +858,8 @@ func testSpecExample7_24_flow_nodes() throws {
                        .blockEntry,
                        .alias(anchor: "anchor"),
                        .blockEntry,
-                       .tag(handle: "!", suffix: "str")]
+                       .tag(handle: "!!", suffix: "str"),
+                       .blockEnd]
     )
 }
 
@@ -760,14 +882,18 @@ func testSpecExample7_3_completely_empty_flow_nodes() throws {
 func testSpecExample7_4_double_quoted_implicit_keys() throws {
     let input = "\"implicit block key\" : [\n  \"implicit flow key\" : value,\n ]\n"
     XCTAssertEqual(try body(input),
-                       [.scalar(value: "implicit block key", style: .doubleQuoted),
+                       [.blockMappingStart,
+                       .key,
+                       .scalar(value: "implicit block key", style: .doubleQuoted),
                        .value,
                        .flowSequenceStart,
+                       .key,
                        .scalar(value: "implicit flow key", style: .doubleQuoted),
                        .value,
                        .scalar(value: "value", style: .plain),
                        .flowEntry,
-                       .flowSequenceEnd]
+                       .flowSequenceEnd,
+                       .blockEnd]
     )
 }
 
@@ -799,14 +925,18 @@ func testSpecExample7_7_single_quoted_characters() throws {
 func testSpecExample7_8_single_quoted_implicit_keys() throws {
     let input = "'implicit block key' : [\n  'implicit flow key' : value,\n ]\n"
     XCTAssertEqual(try body(input),
-                       [.scalar(value: "implicit block key", style: .singleQuoted),
+                       [.blockMappingStart,
+                       .key,
+                       .scalar(value: "implicit block key", style: .singleQuoted),
                        .value,
                        .flowSequenceStart,
+                       .key,
                        .scalar(value: "implicit flow key", style: .singleQuoted),
                        .value,
                        .scalar(value: "value", style: .plain),
                        .flowEntry,
-                       .flowSequenceEnd]
+                       .flowSequenceEnd,
+                       .blockEnd]
     )
 }
 
@@ -822,14 +952,16 @@ func testSpecExample7_9_single_quoted_lines() throws {
 func testSpecExample8_1_block_scalar_header() throws {
     let input = "- | # Empty header↓\n literal\n- >1 # Indentation indicator↓\n  folded\n- |+ # Chomping indicator↓\n keep\n\n- >1- # Both indicators↓\n  strip\n"
     XCTAssertEqual(try body(input),
-                       [.blockEntry,
+                       [.blockSequenceStart,
+                       .blockEntry,
                        .scalar(value: "literal\n", style: .literal),
                        .blockEntry,
                        .scalar(value: "folded\n", style: .folded),
                        .blockEntry,
                        .scalar(value: "keep\n\n", style: .literal),
                        .blockEntry,
-                       .scalar(value: "strip", style: .folded)]
+                       .scalar(value: "strip", style: .folded),
+                       .blockEnd]
     )
 }
 
@@ -845,14 +977,22 @@ func testSpecExample8_10_folded_lines_8_13_final_empty_lines() throws {
 func testSpecExample8_14_block_sequence() throws {
     let input = "block sequence:\n  - one\n  - two : three\n"
     XCTAssertEqual(try body(input),
-                       [.scalar(value: "block sequence", style: .plain),
+                       [.blockMappingStart,
+                       .key,
+                       .scalar(value: "block sequence", style: .plain),
                        .value,
+                       .blockSequenceStart,
                        .blockEntry,
                        .scalar(value: "one", style: .plain),
                        .blockEntry,
+                       .blockMappingStart,
+                       .key,
                        .scalar(value: "two", style: .plain),
                        .value,
-                       .scalar(value: "three", style: .plain)]
+                       .scalar(value: "three", style: .plain),
+                       .blockEnd,
+                       .blockEnd,
+                       .blockEnd]
     )
 }
 
@@ -860,18 +1000,25 @@ func testSpecExample8_14_block_sequence() throws {
 func testSpecExample8_15_block_sequence_entry_types() throws {
     let input = "- # Empty\n- |\n block node\n- - one # Compact\n  - two # sequence\n- one: two # Compact mapping\n"
     XCTAssertEqual(try body(input),
-                       [.blockEntry,
+                       [.blockSequenceStart,
+                       .blockEntry,
                        .blockEntry,
                        .scalar(value: "block node\n", style: .literal),
                        .blockEntry,
+                       .blockSequenceStart,
                        .blockEntry,
                        .scalar(value: "one", style: .plain),
                        .blockEntry,
                        .scalar(value: "two", style: .plain),
+                       .blockEnd,
                        .blockEntry,
+                       .blockMappingStart,
+                       .key,
                        .scalar(value: "one", style: .plain),
                        .value,
-                       .scalar(value: "two", style: .plain)]
+                       .scalar(value: "two", style: .plain),
+                       .blockEnd,
+                       .blockEnd]
     )
 }
 
@@ -879,11 +1026,17 @@ func testSpecExample8_15_block_sequence_entry_types() throws {
 func testSpecExample8_16_block_mappings() throws {
     let input = "block mapping:\n key: value\n"
     XCTAssertEqual(try body(input),
-                       [.scalar(value: "block mapping", style: .plain),
+                       [.blockMappingStart,
+                       .key,
+                       .scalar(value: "block mapping", style: .plain),
                        .value,
+                       .blockMappingStart,
+                       .key,
                        .scalar(value: "key", style: .plain),
                        .value,
-                       .scalar(value: "value", style: .plain)]
+                       .scalar(value: "value", style: .plain),
+                       .blockEnd,
+                       .blockEnd]
     )
 }
 
@@ -891,15 +1044,19 @@ func testSpecExample8_16_block_mappings() throws {
 func testSpecExample8_17_explicit_block_mapping_entries() throws {
     let input = "? explicit key # Empty value\n? |\n  block key\n: - one # Explicit compact\n  - two # block value\n"
     XCTAssertEqual(try body(input),
-                       [.key,
+                       [.blockMappingStart,
+                       .key,
                        .scalar(value: "explicit key", style: .plain),
                        .key,
                        .scalar(value: "block key\n", style: .literal),
                        .value,
+                       .blockSequenceStart,
                        .blockEntry,
                        .scalar(value: "one", style: .plain),
                        .blockEntry,
-                       .scalar(value: "two", style: .plain)]
+                       .scalar(value: "two", style: .plain),
+                       .blockEnd,
+                       .blockEnd]
     )
 }
 
@@ -907,14 +1064,18 @@ func testSpecExample8_17_explicit_block_mapping_entries() throws {
 func testSpecExample8_18_implicit_block_mapping_entries() throws {
     let input = "plain key: in-line value\n: # Both empty\n\"quoted key\":\n- entry\n"
     XCTAssertEqual(try body(input),
-                       [.scalar(value: "plain key", style: .plain),
+                       [.blockMappingStart,
+                       .key,
+                       .scalar(value: "plain key", style: .plain),
                        .value,
                        .scalar(value: "in-line value", style: .plain),
                        .value,
+                       .key,
                        .scalar(value: "quoted key", style: .doubleQuoted),
                        .value,
                        .blockEntry,
-                       .scalar(value: "entry", style: .plain)]
+                       .scalar(value: "entry", style: .plain),
+                       .blockEnd]
     )
 }
 
@@ -922,19 +1083,32 @@ func testSpecExample8_18_implicit_block_mapping_entries() throws {
 func testSpecExample8_19_compact_block_mappings() throws {
     let input = "- sun: yellow\n- ? earth: blue\n  : moon: white\n"
     XCTAssertEqual(try body(input),
-                       [.blockEntry,
+                       [.blockSequenceStart,
+                       .blockEntry,
+                       .blockMappingStart,
+                       .key,
                        .scalar(value: "sun", style: .plain),
                        .value,
                        .scalar(value: "yellow", style: .plain),
+                       .blockEnd,
                        .blockEntry,
+                       .blockMappingStart,
+                       .key,
+                       .blockMappingStart,
                        .key,
                        .scalar(value: "earth", style: .plain),
                        .value,
                        .scalar(value: "blue", style: .plain),
+                       .blockEnd,
                        .value,
+                       .blockMappingStart,
+                       .key,
                        .scalar(value: "moon", style: .plain),
                        .value,
-                       .scalar(value: "white", style: .plain)]
+                       .scalar(value: "white", style: .plain),
+                       .blockEnd,
+                       .blockEnd,
+                       .blockEnd]
     )
 }
 
@@ -942,14 +1116,16 @@ func testSpecExample8_19_compact_block_mappings() throws {
 func testSpecExample8_2_block_indentation_indicator() throws {
     let input = "- |\n detected\n- >\n \n  \n  # detected\n- |1\n  explicit\n- >\n \t\n detected\n"
     XCTAssertEqual(try body(input),
-                       [.blockEntry,
+                       [.blockSequenceStart,
+                       .blockEntry,
                        .scalar(value: "detected\n", style: .literal),
                        .blockEntry,
                        .scalar(value: "# detected\n", style: .folded),
                        .blockEntry,
                        .scalar(value: "explicit\n", style: .literal),
                        .blockEntry,
-                       .scalar(value: "\t\ndetected\n", style: .folded)]
+                       .scalar(value: "\t\ndetected\n", style: .folded),
+                       .blockEnd]
     )
 }
 
@@ -957,15 +1133,20 @@ func testSpecExample8_2_block_indentation_indicator() throws {
 func testSpecExample8_20_block_node_types() throws {
     let input = "-\n  \"flow in block\"\n- >\n Block scalar\n- !!map # Block collection\n  foo : bar\n"
     XCTAssertEqual(try body(input),
-                       [.blockEntry,
+                       [.blockSequenceStart,
+                       .blockEntry,
                        .scalar(value: "flow in block", style: .doubleQuoted),
                        .blockEntry,
                        .scalar(value: "Block scalar\n", style: .folded),
                        .blockEntry,
-                       .tag(handle: "!", suffix: "map"),
+                       .tag(handle: "!!", suffix: "map"),
+                       .blockMappingStart,
+                       .key,
                        .scalar(value: "foo", style: .plain),
                        .value,
-                       .scalar(value: "bar", style: .plain)]
+                       .scalar(value: "bar", style: .plain),
+                       .blockEnd,
+                       .blockEnd]
     )
 }
 
@@ -973,13 +1154,17 @@ func testSpecExample8_20_block_node_types() throws {
 func testSpecExample8_21_block_scalar_nodes() throws {
     let input = "literal: |2\n  value\nfolded:\n   !foo\n  >1\n value\n"
     XCTAssertEqual(try body(input),
-                       [.scalar(value: "literal", style: .plain),
+                       [.blockMappingStart,
+                       .key,
+                       .scalar(value: "literal", style: .plain),
                        .value,
                        .scalar(value: "value\n", style: .literal),
+                       .key,
                        .scalar(value: "folded", style: .plain),
                        .value,
-                       .tag(handle: nil, suffix: "foo"),
-                       .scalar(value: "value\n", style: .folded)]
+                       .tag(handle: "!", suffix: "foo"),
+                       .scalar(value: "value\n", style: .folded),
+                       .blockEnd]
     )
 }
 
@@ -987,21 +1172,30 @@ func testSpecExample8_21_block_scalar_nodes() throws {
 func testSpecExample8_22_block_collection_nodes() throws {
     let input = "sequence: !!seq\n- entry\n- !!seq\n - nested\nmapping: !!map\n foo: bar\n"
     XCTAssertEqual(try body(input),
-                       [.scalar(value: "sequence", style: .plain),
+                       [.blockMappingStart,
+                       .key,
+                       .scalar(value: "sequence", style: .plain),
                        .value,
-                       .tag(handle: "!", suffix: "seq"),
+                       .tag(handle: "!!", suffix: "seq"),
                        .blockEntry,
                        .scalar(value: "entry", style: .plain),
                        .blockEntry,
-                       .tag(handle: "!", suffix: "seq"),
+                       .tag(handle: "!!", suffix: "seq"),
+                       .blockSequenceStart,
                        .blockEntry,
                        .scalar(value: "nested", style: .plain),
+                       .blockEnd,
+                       .key,
                        .scalar(value: "mapping", style: .plain),
                        .value,
-                       .tag(handle: "!", suffix: "map"),
+                       .tag(handle: "!!", suffix: "map"),
+                       .blockMappingStart,
+                       .key,
                        .scalar(value: "foo", style: .plain),
                        .value,
-                       .scalar(value: "bar", style: .plain)]
+                       .scalar(value: "bar", style: .plain),
+                       .blockEnd,
+                       .blockEnd]
     )
 }
 
@@ -1009,15 +1203,20 @@ func testSpecExample8_22_block_collection_nodes() throws {
 func testSpecExample8_4_chomping_final_line_break() throws {
     let input = "strip: |-\n  text\nclip: |\n  text\nkeep: |+\n  text\n"
     XCTAssertEqual(try body(input),
-                       [.scalar(value: "strip", style: .plain),
+                       [.blockMappingStart,
+                       .key,
+                       .scalar(value: "strip", style: .plain),
                        .value,
                        .scalar(value: "text", style: .literal),
+                       .key,
                        .scalar(value: "clip", style: .plain),
                        .value,
                        .scalar(value: "text\n", style: .literal),
+                       .key,
                        .scalar(value: "keep", style: .plain),
                        .value,
-                       .scalar(value: "text\n", style: .literal)]
+                       .scalar(value: "text\n", style: .literal),
+                       .blockEnd]
     )
 }
 
@@ -1025,15 +1224,20 @@ func testSpecExample8_4_chomping_final_line_break() throws {
 func testSpecExample8_5_chomping_trailing_lines() throws {
     let input = " # Strip\n  # Comments:\nstrip: |-\n  # text\n  \n # Clip\n  # comments:\n\nclip: |\n  # text\n \n # Keep\n  # comments:\n\nkeep: |+\n  # text\n\n # Trail\n  # comments.\n"
     XCTAssertEqual(try body(input),
-                       [.scalar(value: "strip", style: .plain),
+                       [.blockMappingStart,
+                       .key,
+                       .scalar(value: "strip", style: .plain),
                        .value,
                        .scalar(value: "# text", style: .literal),
+                       .key,
                        .scalar(value: "clip", style: .plain),
                        .value,
                        .scalar(value: "# text\n", style: .literal),
+                       .key,
                        .scalar(value: "keep", style: .plain),
                        .value,
-                       .scalar(value: "# text\n\n", style: .literal)]
+                       .scalar(value: "# text\n\n", style: .literal),
+                       .blockEnd]
     )
 }
 
@@ -1041,9 +1245,12 @@ func testSpecExample8_5_chomping_trailing_lines() throws {
 func testSpecExample8_6_empty_scalar_chomping() throws {
     let input = "strip: >-\n\nclip: >\n\nkeep: |+\n\n"
     XCTAssertEqual(try body(input),
-                       [.scalar(value: "strip", style: .plain),
+                       [.blockMappingStart,
+                       .key,
+                       .scalar(value: "strip", style: .plain),
                        .value,
-                       .scalar(value: "clip: >\nkeep: |+", style: .folded)]
+                       .scalar(value: "clip: >\nkeep: |+", style: .folded),
+                       .blockEnd]
     )
 }
 
@@ -1070,4 +1277,6 @@ func testSpecExample8_9_folded_scalar() throws {
                        [.scalar(value: "folded text\n", style: .folded)]
     )
 }
+
+
 }

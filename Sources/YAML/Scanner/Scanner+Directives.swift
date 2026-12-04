@@ -4,6 +4,9 @@ import Foundation
 extension Scanner {
 
     func fetchDirective() throws {
+        unwindIndent(-1)
+        try removePossibleSimpleKey()
+        simpleKeysAllowed = false
         let startLine = reader.line
         let startCol = reader.column
         let startOffset = reader.byteOffset

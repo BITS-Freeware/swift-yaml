@@ -23,12 +23,14 @@ public enum Token: Equatable, Sendable {
 
     /// The start of a block mapping.
     case blockMappingStart
-    /// The end of a block mapping.
-    case blockMappingEnd
     /// The start of a block sequence.
     case blockSequenceStart
-    /// The end of a block sequence.
-    case blockSequenceEnd
+    /// The end of a block collection (mapping or sequence). The scanner
+    /// emits a single `blockEnd` for every closed indent level, matching
+    /// libyaml's single `BLOCK-END` token; the parser (M2) pairs each
+    /// `blockEnd` with the most recent unmatched `blockMappingStart` or
+    /// `blockSequenceStart`.
+    case blockEnd
 
     /// The start of a flow mapping (`{`).
     case flowMappingStart
@@ -75,4 +77,17 @@ public enum ScalarStyle: Equatable, Sendable {
     case literal
     /// Folded block (`>`).
     case folded
+}
+
+extension ScalarStyle {
+    /// The one-character style marker used in `test.event` lines.
+    var marker: String {
+        switch self {
+        case .plain: return ":"
+        case .singleQuoted: return "'"
+        case .doubleQuoted: return "\""
+        case .literal: return "|"
+        case .folded: return ">"
+        }
+    }
 }

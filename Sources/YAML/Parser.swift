@@ -1,0 +1,508 @@
+import Foundation
+
+/// A parser that turns a scanner token stream into a sequence of `Event`s,
+/// matching the YAML 1.2.2 event model and the yaml-test-suite `test.event`
+/// oracle (produced by `YAML::PP::Common::event_to_test_suite` with
+/// `{ flow => 1 }`).
+///
+/// The parser is a recursive descent over the flat token stream. It handles:
+/// - document boundaries (implicit and explicit `---` / `...`);
+/// - scalar, alias, and collection nodes with optional anchor and tag;
+/// - tag resolution against `%TAG` directives (per-document scoping);
+/// - null values (an absent mapping value or sequence entry).
+public final class Parser {
+    private let tokens: [Token]
+    private var index = 0
+    /// `%TAG` directive prefixes, keyed by handle, scoped to the current
+    /// document. Reset at each document boundary.
+    private var tagDirectives: [String: String] = [:]
+    /// Whether we are currently inside a document.
+    private var inDoc = false
+
+    /// Parse a full token stream into events.
+    ///
+    /// The token stream must begin with `.streamStart` and end with
+    /// `.streamEnd` (the scanner always emits both).
+    public init(_ tokens: [Token]) {
+        self.tokens = tokens
+    }
+
+    /// Parse the token stream into a sequence of events.
+    public func parse() throws -> [Event] {
+        var events: [Event] = []
+
+        // The scanner always emits streamStart first.
+        guard let first = peek(), case .streamStart = first else {
+            throw ParserError.expectedStreamStart
+        }
+        advance()
+        events.append(.streamStart)
+
+        while let token = peek() {
+            switch token {
+            case .streamEnd:
+                if inDoc {
+                    events.append(.documentEnd(explicit: false))
+                    inDoc = false
+                }
+                advance()
+                events.append(.streamEnd)
+                return events
+
+            case .documentStart:
+                advance()
+                if inDoc {
+                    events.append(.documentEnd(explicit: false))
+                }
+                inDoc = true
+                tagDirectives = [:]
+                events.append(.documentStart(explicit: true))
+                // Parse the document content (a single root node) if present.
+                if let next = peek(), isContentToken(next) {
+                    try parseNode(into: &events)
+                }
+
+            case .documentEnd:
+                advance()
+                if !inDoc {
+                    events.append(.documentStart(explicit: false))
+                    inDoc = true
+                    tagDirectives = [:]
+                }
+                events.append(.documentEnd(explicit: true))
+                inDoc = false
+
+            case .versionDirective, .tagDirective:
+                // Directives apply to the following document. A tagDirective
+                // is recorded; a versionDirective is ignored for event
+                // purposes (the test suite does not emit version events).
+                if case .tagDirective(let handle, let prefix) = token {
+                    tagDirectives[handle] = prefix
+                }
+                advance()
+
+            default:
+                // A content token. If we are not in a document, this is the
+                // implicit start of one. A node must begin here; a structural
+                // token (stray `]`, `}`, `blockEnd`, `key`, `value`,
+                // `flowEntry`) at this position is a parse error.
+                if !inDoc {
+                    events.append(.documentStart(explicit: false))
+                    inDoc = true
+                    tagDirectives = [:]
+                }
+                guard isNodeStart(token) else {
+                    throw ParserError.unexpectedToken(String(describing: token))
+                }
+                try parseNode(into: &events)
+            }
+        }
+
+        // If the stream ended without a streamEnd token (should not happen
+        // with the scanner), close any open document.
+        if inDoc {
+            events.append(.documentEnd(explicit: false))
+            inDoc = false
+        }
+        events.append(.streamEnd)
+        return events
+    }
+
+    // MARK: - Node parsing
+
+    /// Parse a single node (scalar, alias, or collection) and append its
+    /// events to `events`.
+    ///
+    /// A node is:
+    /// - an alias: `alias` token;
+    /// - a scalar: optional `anchor`, optional `tag`, then `scalar`;
+    /// - a collection: optional `anchor`, optional `tag`, then a
+    ///   `blockMappingStart` / `blockSequenceStart` / `flowMappingStart` /
+    ///   `flowSequenceStart` and its matching end.
+    private func parseNode(into events: inout [Event]) throws {
+        var anchor: String?
+        var tag: String?
+
+        // Optional anchor.
+        if case .anchor(let a) = peek() {
+            anchor = a
+            advance()
+        }
+        // Optional tag.
+        if case .tag = peek() {
+            if case .tag(let handle, let suffix) = peek() {
+                tag = resolveTag(handle: handle, suffix: suffix)
+            }
+            advance()
+        }
+
+        // The node itself. If an anchor or tag was present but no node
+        // token follows (e.g. `a: &anchor`), the node is a null scalar.
+        if let next = peek(), !isNodeStart(next) {
+            if anchor != nil || tag != nil {
+                events.append(.scalar(style: .plain, value: "", anchor: anchor, tag: tag))
+                return
+            }
+            throw ParserError.unexpectedToken(String(describing: next))
+        }
+        switch peek() {
+        case .alias(let a):
+            advance()
+            events.append(.alias(anchor: a))
+
+        case .scalar(let value, let style):
+            advance()
+            events.append(.scalar(style: style, value: value, anchor: anchor, tag: tag))
+
+        case .blockMappingStart:
+            advance()
+            events.append(.mappingStart(flow: false, anchor: anchor, tag: tag))
+            try parseBlockMappingBody(into: &events)
+            events.append(.mappingEnd)
+
+        case .flowMappingStart:
+            advance()
+            events.append(.mappingStart(flow: true, anchor: anchor, tag: tag))
+            try parseFlowMappingBody(into: &events)
+            events.append(.mappingEnd)
+
+        case .blockSequenceStart:
+            advance()
+            events.append(.sequenceStart(flow: false, anchor: anchor, tag: tag))
+            try parseBlockSequenceBody(into: &events)
+            events.append(.sequenceEnd)
+
+        case .flowSequenceStart:
+            advance()
+            events.append(.sequenceStart(flow: true, anchor: anchor, tag: tag))
+            try parseFlowSequenceBody(into: &events)
+            events.append(.sequenceEnd)
+
+        case .blockEntry:
+            // An implicit block sequence: the scanner emits bare `blockEntry`
+            // tokens (no `blockSequenceStart`) when a block sequence is a
+            // value at the same indent as its mapping key, or a key. Synthesize
+            // the sequence start/end around the run of `blockEntry` tokens.
+            events.append(.sequenceStart(flow: false, anchor: anchor, tag: tag))
+            try parseBlockSequenceBody(into: &events)
+            events.append(.sequenceEnd)
+
+        case nil:
+            // No node token. All callers guard with `isNodeStart` before
+            // calling `parseNode`, so this is a parse error.
+            throw ParserError.unexpectedEndOfStream
+
+        default:
+            // A non-node token where a node was expected (e.g. a stray
+            // structural token). All callers guard with `isNodeStart`, so
+            // this is a parse error.
+            throw ParserError.unexpectedToken(String(describing: peek()!))
+        }
+    }
+
+    // MARK: - Mapping bodies
+
+    /// Parse the body of a block mapping (after `blockMappingStart`, before
+    /// `blockEnd`).
+    ///
+    /// The body is a sequence of `key` / node / [`value` / node] groups. An
+    /// absent value is a null scalar. An empty key (a `value` token with no
+    /// preceding `key` token, e.g. `: a`) is a null key scalar.
+    private func parseBlockMappingBody(into events: inout [Event]) throws {
+        while let token = peek() {
+            if case .blockEnd = token {
+                advance()
+                return
+            }
+            if case .key = token {
+                advance()
+                // The key node.
+                try parseNode(into: &events)
+                // The value node, or null if absent.
+                if case .value = peek() {
+                    advance()
+                    if let next = peek(), isNodeStart(next) {
+                        try parseNode(into: &events)
+                    } else {
+                        events.append(.scalar(style: .plain, value: "", anchor: nil, tag: nil))
+                    }
+                } else {
+                    events.append(.scalar(style: .plain, value: "", anchor: nil, tag: nil))
+                }
+            } else if case .value = token {
+                // An empty key: a `value` token with no preceding `key`.
+                // The key is a null scalar.
+                events.append(.scalar(style: .plain, value: "", anchor: nil, tag: nil))
+                advance()
+                // The value node, or null if absent.
+                if let next = peek(), isNodeStart(next) {
+                    try parseNode(into: &events)
+                } else {
+                    events.append(.scalar(style: .plain, value: "", anchor: nil, tag: nil))
+                }
+            } else {
+                // Unexpected token in a block mapping body.
+                throw ParserError.unexpectedToken(String(describing: token))
+            }
+        }
+        throw ParserError.unexpectedEndOfStream
+    }
+
+    /// Parse the body of a flow mapping (after `flowMappingStart`, before
+    /// `flowMappingEnd`).
+    ///
+    /// The body is a sequence of `key` / node / [`value` / node] groups,
+    /// separated by `flowEntry` tokens. An absent value is a null scalar.
+    private func parseFlowMappingBody(into events: inout [Event]) throws {
+        while let token = peek() {
+            if case .flowMappingEnd = token {
+                advance()
+                return
+            }
+            if case .key = token {
+                advance()
+                try parseNode(into: &events)
+                if case .value = peek() {
+                    advance()
+                    if let next = peek(), isNodeStart(next) {
+                        try parseNode(into: &events)
+                    } else {
+                        events.append(.scalar(style: .plain, value: "", anchor: nil, tag: nil))
+                    }
+                } else {
+                    events.append(.scalar(style: .plain, value: "", anchor: nil, tag: nil))
+                }
+                // Consume the separating flowEntry if present.
+                if case .flowEntry = peek() {
+                    advance()
+                }
+            } else if case .value = token {
+                // An empty key: a `value` token with no preceding `key`.
+                // The key is a null scalar.
+                events.append(.scalar(style: .plain, value: "", anchor: nil, tag: nil))
+                advance()
+                if let next = peek(), isNodeStart(next) {
+                    try parseNode(into: &events)
+                } else {
+                    events.append(.scalar(style: .plain, value: "", anchor: nil, tag: nil))
+                }
+                // Consume the separating flowEntry if present.
+                if case .flowEntry = peek() {
+                    advance()
+                }
+            } else {
+                throw ParserError.unexpectedToken(String(describing: token))
+            }
+        }
+        throw ParserError.unexpectedEndOfStream
+    }
+
+    // MARK: - Sequence bodies
+
+    /// Parse the body of a block sequence (after `blockSequenceStart`,
+    /// before `blockEnd`).
+    ///
+    /// The body is a sequence of `blockEntry` / node groups. An absent
+    /// entry (a bare `-`) is a null scalar.
+    private func parseBlockSequenceBody(into events: inout [Event]) throws {
+        while let token = peek() {
+            if case .blockEnd = token {
+                advance()
+                return
+            }
+            // An implicit block sequence (bare `blockEntry` tokens, no
+            // `blockSequenceStart`) is terminated by the next `key` token
+            // (the start of the next mapping entry), the `value` token
+            // (the value indicator after the key node), or by `blockEnd`.
+            if case .key = token {
+                return
+            }
+            if case .value = token {
+                return
+            }
+            if case .blockEntry = token {
+                advance()
+                // If the next token is another blockEntry or blockEnd, the
+                // entry is null.
+                if let next = peek(), isNodeStart(next) {
+                    try parseNode(into: &events)
+                } else {
+                    events.append(.scalar(style: .plain, value: "", anchor: nil, tag: nil))
+                }
+            } else {
+                throw ParserError.unexpectedToken(String(describing: token))
+            }
+        }
+        throw ParserError.unexpectedEndOfStream
+    }
+
+    /// Parse the body of a flow sequence (after `flowSequenceStart`, before
+    /// `flowSequenceEnd`).
+    ///
+    /// The body is a sequence of nodes separated by `flowEntry` tokens. An
+    /// absent entry (a bare `,`) is a null scalar. A `key` token signals a
+    /// single-pair mapping (e.g. `single: pair` inside a flow sequence).
+    private func parseFlowSequenceBody(into events: inout [Event]) throws {
+        while let token = peek() {
+            if case .flowSequenceEnd = token {
+                advance()
+                return
+            }
+            if case .key = token {
+                // A single-pair mapping inside a flow sequence.
+                advance()
+                events.append(.mappingStart(flow: true, anchor: nil, tag: nil))
+                try parseNode(into: &events)
+                if case .value = peek() {
+                    advance()
+                    if let next = peek(), isNodeStart(next) {
+                        try parseNode(into: &events)
+                    } else {
+                        events.append(.scalar(style: .plain, value: "", anchor: nil, tag: nil))
+                    }
+                } else {
+                    events.append(.scalar(style: .plain, value: "", anchor: nil, tag: nil))
+                }
+                events.append(.mappingEnd)
+                // Consume the separating flowEntry if present.
+                if case .flowEntry = peek() {
+                    advance()
+                }
+                continue
+            }
+            if case .value = token {
+                // An empty key inside a flow sequence: a `value` token with
+                // no preceding `key` (e.g. `[ : empty key ]`).
+                events.append(.mappingStart(flow: true, anchor: nil, tag: nil))
+                events.append(.scalar(style: .plain, value: "", anchor: nil, tag: nil))
+                advance()
+                if let next = peek(), isNodeStart(next) {
+                    try parseNode(into: &events)
+                } else {
+                    events.append(.scalar(style: .plain, value: "", anchor: nil, tag: nil))
+                }
+                events.append(.mappingEnd)
+                // Consume the separating flowEntry if present.
+                if case .flowEntry = peek() {
+                    advance()
+                }
+                continue
+            }
+            if isNodeStart(token) {
+                var nodeEvents: [Event] = []
+                try parseNode(into: &nodeEvents)
+                if case .value = peek() {
+                    // This node is a key in a single-pair mapping
+                    // (e.g. `[[b,c]]: d` inside a flow sequence).
+                    advance()
+                    events.append(.mappingStart(flow: true, anchor: nil, tag: nil))
+                    events.append(contentsOf: nodeEvents)
+                    if let next = peek(), isNodeStart(next) {
+                        try parseNode(into: &events)
+                    } else {
+                        events.append(.scalar(style: .plain, value: "", anchor: nil, tag: nil))
+                    }
+                    events.append(.mappingEnd)
+                } else {
+                    events.append(contentsOf: nodeEvents)
+                }
+            } else if case .flowEntry = token {
+                // A bare flowEntry (or a double flowEntry) is a null entry.
+                events.append(.scalar(style: .plain, value: "", anchor: nil, tag: nil))
+                advance()
+                continue
+            } else {
+                throw ParserError.unexpectedToken(String(describing: token))
+            }
+            // Consume the separating flowEntry if present.
+            if case .flowEntry = peek() {
+                advance()
+            }
+        }
+        throw ParserError.unexpectedEndOfStream
+    }
+
+    // MARK: - Tag resolution
+
+    /// Resolve a tag token to its full URI, applying `%TAG` directives.
+    ///
+    /// The scanner reports a tag as `(handle, suffix)` where the handle
+    /// includes its terminating `!` (spec 6.5.1): `!!foo` → handle `!!`,
+    /// suffix `foo`; `!foo` → handle `!`, suffix `foo`; `!e!foo` → handle
+    /// `!e!`, suffix `foo`. A verbatim `!<uri>` tag has `handle == nil` and
+    /// the full URI as the suffix.
+    ///
+    /// - verbatim (`nil` handle): the suffix is the full URI.
+    /// - `!!` handle: the default core prefix `tag:yaml.org,2002:` unless a
+    ///   `%TAG !!` directive overrides it.
+    /// - any other handle `H`: the `%TAG H` prefix if one is in scope, else
+    ///   `H` itself (yielding the private tag `H + suffix`, e.g. `!foo`).
+    private func resolveTag(handle: String?, suffix: String) -> String {
+        // A verbatim tag has no handle; the suffix is the full URI.
+        guard let handle else { return suffix }
+
+        if handle == "!!" {
+            let prefix = tagDirectives["!!"] ?? "tag:yaml.org,2002:"
+            return prefix + suffix
+        }
+        // Any other handle: use the directive prefix if present, else the
+        // handle itself (the private-tag form).
+        let prefix = tagDirectives[handle] ?? handle
+        return prefix + suffix
+    }
+
+    // MARK: - Token helpers
+
+    private func peek() -> Token? {
+        guard index < tokens.count else { return nil }
+        return tokens[index]
+    }
+
+    private func advance() {
+        index += 1
+    }
+
+    /// Whether a token can begin a node (as opposed to being a structural
+    /// token like `blockEnd` or `flowEntry`).
+    ///
+    /// `blockEntry` is included because an implicit block sequence (a block
+    /// sequence that is a value at the same indent as its mapping key, or a
+    /// key) is signalled by bare `blockEntry` tokens with no
+    /// `blockSequenceStart`; `parseNode` synthesizes the sequence around the
+    /// run of `blockEntry` tokens.
+    private func isNodeStart(_ token: Token) -> Bool {
+        switch token {
+        case .alias, .scalar, .anchor, .tag,
+             .blockMappingStart, .blockSequenceStart,
+             .flowMappingStart, .flowSequenceStart,
+             .blockEntry:
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// Whether a token is a content token (i.e. can begin a document's root
+    /// node), as opposed to a document boundary or directive.
+    private func isContentToken(_ token: Token) -> Bool {
+        isNodeStart(token)
+    }
+}
+
+/// Errors the parser can raise.
+public enum ParserError: Error, Equatable, CustomStringConvertible {
+    case expectedStreamStart
+    case unexpectedToken(String)
+    case unexpectedEndOfStream
+
+    public var description: String {
+        switch self {
+        case .expectedStreamStart:
+            return "expected streamStart token"
+        case .unexpectedToken(let token):
+            return "unexpected token: \(token)"
+        case .unexpectedEndOfStream:
+            return "unexpected end of token stream"
+        }
+    }
+}

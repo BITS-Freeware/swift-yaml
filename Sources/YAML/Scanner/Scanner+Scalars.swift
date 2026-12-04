@@ -16,8 +16,6 @@ extension Scanner {
         let startLine = reader.line
         let startCol = reader.column
         let startOffset = reader.byteOffset
-        // Record the column of this scalar for the value indicator (simple key).
-        lastKeyColumn = startCol - 1
         // The minimum column for a continuation line. In block context this
         // is one past the current block indent; in flow context there is no
         // indentation requirement.
@@ -100,6 +98,8 @@ extension Scanner {
         }
         // Consume the first line break.
         let firstBreak = reader.advance()!
+        // A new line starts a new simple key (PyYAML: allow_simple_key = True).
+        simpleKeysAllowed = true
         // Check for a document indicator.
         if isDocumentIndicatorAhead() {
             return []
@@ -148,7 +148,6 @@ extension Scanner {
         let startLine = reader.line
         let startCol = reader.column
         let startOffset = reader.byteOffset
-        lastKeyColumn = startCol - 1
         let quote = style == .singleQuoted ? Character("'") : Character("\"")
         reader.advance() // consume opening quote
         var value = ""
@@ -324,16 +323,20 @@ extension Scanner {
             body.append(c)
             reader.advance()
         }
-        // Split handle from suffix at the second `!` if present. The body is
-        // `handle!suffix` where the handle itself begins with `!`, so the
-        // handle is `"!" + <text before the next !>` and the suffix is the
-        // text after it.
+        // Split handle from suffix. `body` is the text after the leading `!`.
+        // A tag handle is `!` + ns-char* + `!` (spec 6.5.1): the first `!`
+        // inside `body` terminates the handle, so the handle includes that
+        // `!`. `!!foo` → handle `!!`, suffix `foo`; `!h!sfx` → handle `!h!`,
+        // suffix `sfx`. If there is no second `!`, the global handle `!`
+        // applies and the whole body is the suffix: `!foo` → handle `!`,
+        // suffix `foo`; `!` alone → handle `!`, empty suffix. (A verbatim
+        // `!<uri>` tag is handled above and keeps `handle: nil`.)
         if let bang = body.firstIndex(of: "!") {
-            let handle = "!" + String(body[body.startIndex..<bang])
+            let handle = "!" + String(body[body.startIndex...bang])
             let suffix = String(body[body.index(after: bang)...])
             tokens.append(.tag(handle: handle, suffix: suffix))
         } else {
-            tokens.append(.tag(handle: nil, suffix: body))
+            tokens.append(.tag(handle: "!", suffix: body))
         }
     }
 

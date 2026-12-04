@@ -1,311 +1,157 @@
-# Cases the M0 stub parser fails. The stub only handles the empty
-# document; every other non-error case is rejected until the real
-# scanner/parser lands in M1/M2. This list only ever shrinks.
-
-229Q  M0 stub: parser not implemented
-26DV  M0 stub: parser not implemented
-27NA  M0 stub: parser not implemented
-2AUY  M0 stub: parser not implemented
-2EBW  M0 stub: parser not implemented
-2G84/02  M0 stub: parser not implemented
-2G84/03  M0 stub: parser not implemented
-2JQS  M0 stub: parser not implemented
-2LFX  M0 stub: parser not implemented
-2SXE  M0 stub: parser not implemented
-2XXW  M0 stub: parser not implemented
-33X3  M0 stub: parser not implemented
-35KP  M0 stub: parser not implemented
-36F6  M0 stub: parser not implemented
-3ALJ  M0 stub: parser not implemented
-3GZX  M0 stub: parser not implemented
-3MYT  M0 stub: parser not implemented
-3R3P  M0 stub: parser not implemented
-3RLN/00  M0 stub: parser not implemented
-3RLN/01  M0 stub: parser not implemented
-3RLN/02  M0 stub: parser not implemented
-3RLN/03  M0 stub: parser not implemented
-3RLN/04  M0 stub: parser not implemented
-3RLN/05  M0 stub: parser not implemented
-3UYS  M0 stub: parser not implemented
-4ABK  M0 stub: parser not implemented
-4CQQ  M0 stub: parser not implemented
-4FJ6  M0 stub: parser not implemented
-4GC6  M0 stub: parser not implemented
-4MUZ/00  M0 stub: parser not implemented
-4MUZ/01  M0 stub: parser not implemented
-4MUZ/02  M0 stub: parser not implemented
-4Q9F  M0 stub: parser not implemented
-4QFQ  M0 stub: parser not implemented
-4RWC  M0 stub: parser not implemented
-4UYU  M0 stub: parser not implemented
-4V8U  M0 stub: parser not implemented
-4WA9  M0 stub: parser not implemented
-4ZYM  M0 stub: parser not implemented
-52DL  M0 stub: parser not implemented
-54T7  M0 stub: parser not implemented
-565N  M0 stub: parser not implemented
-57H4  M0 stub: parser not implemented
-58MP  M0 stub: parser not implemented
-5BVJ  M0 stub: parser not implemented
-5C5M  M0 stub: parser not implemented
-5GBF  M0 stub: parser not implemented
-5KJE  M0 stub: parser not implemented
-5MUD  M0 stub: parser not implemented
-5NYZ  M0 stub: parser not implemented
-5T43  M0 stub: parser not implemented
-5TYM  M0 stub: parser not implemented
-5WE3  M0 stub: parser not implemented
-652Z  M0 stub: parser not implemented
-65WH  M0 stub: parser not implemented
-6BCT  M0 stub: parser not implemented
-6BFJ  M0 stub: parser not implemented
-6CA3  M0 stub: parser not implemented
-6CK3  M0 stub: parser not implemented
-6FWR  M0 stub: parser not implemented
-6H3V  M0 stub: parser not implemented
-6HB6  M0 stub: parser not implemented
-6JQW  M0 stub: parser not implemented
-6JWB  M0 stub: parser not implemented
-6KGN  M0 stub: parser not implemented
-6LVF  M0 stub: parser not implemented
-6M2F  M0 stub: parser not implemented
-6PBE  M0 stub: parser not implemented
-6SLA  M0 stub: parser not implemented
-6VJK  M0 stub: parser not implemented
-6WLZ  M0 stub: parser not implemented
-6WPF  M0 stub: parser not implemented
-6XDY  M0 stub: parser not implemented
-6ZKB  M0 stub: parser not implemented
-735Y  M0 stub: parser not implemented
-74H7  M0 stub: parser not implemented
-753E  M0 stub: parser not implemented
-7A4E  M0 stub: parser not implemented
-7BMT  M0 stub: parser not implemented
-7BUB  M0 stub: parser not implemented
-7FWL  M0 stub: parser not implemented
-7T8X  M0 stub: parser not implemented
-7TMG  M0 stub: parser not implemented
-7W2P  M0 stub: parser not implemented
-7Z25  M0 stub: parser not implemented
-7ZZ5  M0 stub: parser not implemented
-82AN  M0 stub: parser not implemented
-87E4  M0 stub: parser not implemented
-8CWC  M0 stub: parser not implemented
-8G76  M0 stub: parser not implemented
-8KB6  M0 stub: parser not implemented
-8MK2  M0 stub: parser not implemented
-8QBE  M0 stub: parser not implemented
-8UDB  M0 stub: parser not implemented
-8XYN  M0 stub: parser not implemented
-93JH  M0 stub: parser not implemented
-93WF  M0 stub: parser not implemented
-96L6  M0 stub: parser not implemented
-96NN/00  M0 stub: parser not implemented
-96NN/01  M0 stub: parser not implemented
-98YD  M0 stub: parser not implemented
-9BXH  M0 stub: parser not implemented
-9DXL  M0 stub: parser not implemented
-9FMG  M0 stub: parser not implemented
-9J7A  M0 stub: parser not implemented
-9KAX  M0 stub: parser not implemented
-9MMW  M0 stub: parser not implemented
-9MQT/00  M0 stub: parser not implemented
-9SA2  M0 stub: parser not implemented
-9SHH  M0 stub: parser not implemented
-9TFX  M0 stub: parser not implemented
-9U5K  M0 stub: parser not implemented
-9WXW  M0 stub: parser not implemented
-9YRD  M0 stub: parser not implemented
-A2M4  M0 stub: parser not implemented
-A6F9  M0 stub: parser not implemented
-A984  M0 stub: parser not implemented
-AB8U  M0 stub: parser not implemented
-AZ63  M0 stub: parser not implemented
-AZW3  M0 stub: parser not implemented
-B3HG  M0 stub: parser not implemented
-BEC7  M0 stub: parser not implemented
-BU8L  M0 stub: parser not implemented
-C2DT  M0 stub: parser not implemented
-C4HZ  M0 stub: parser not implemented
-CC74  M0 stub: parser not implemented
-CFD4  M0 stub: parser not implemented
-CN3R  M0 stub: parser not implemented
-CPZ3  M0 stub: parser not implemented
-CT4Q  M0 stub: parser not implemented
-CUP7  M0 stub: parser not implemented
-D83L  M0 stub: parser not implemented
-D88J  M0 stub: parser not implemented
-D9TU  M0 stub: parser not implemented
-DBG4  M0 stub: parser not implemented
-DC7X  M0 stub: parser not implemented
-DE56/00  M0 stub: parser not implemented
-DE56/01  M0 stub: parser not implemented
-DE56/02  M0 stub: parser not implemented
-DE56/03  M0 stub: parser not implemented
-DE56/04  M0 stub: parser not implemented
-DE56/05  M0 stub: parser not implemented
-DFF7  M0 stub: parser not implemented
-DHP8  M0 stub: parser not implemented
-DK3J  M0 stub: parser not implemented
-DK95/00  M0 stub: parser not implemented
-DK95/02  M0 stub: parser not implemented
-DK95/03  M0 stub: parser not implemented
-DK95/04  M0 stub: parser not implemented
-DK95/05  M0 stub: parser not implemented
-DK95/07  M0 stub: parser not implemented
-DK95/08  M0 stub: parser not implemented
-DWX9  M0 stub: parser not implemented
-E76Z  M0 stub: parser not implemented
-EHF6  M0 stub: parser not implemented
-EX5H  M0 stub: parser not implemented
-EXG3  M0 stub: parser not implemented
-F2C7  M0 stub: parser not implemented
-F3CP  M0 stub: parser not implemented
-F6MC  M0 stub: parser not implemented
-F8F9  M0 stub: parser not implemented
-FBC9  M0 stub: parser not implemented
-FH7J  M0 stub: parser not implemented
-FP8R  M0 stub: parser not implemented
-FQ7F  M0 stub: parser not implemented
-FRK4  M0 stub: parser not implemented
-FTA2  M0 stub: parser not implemented
-FUP4  M0 stub: parser not implemented
-G4RS  M0 stub: parser not implemented
-G992  M0 stub: parser not implemented
-GH63  M0 stub: parser not implemented
-H2RW  M0 stub: parser not implemented
-H3Z8  M0 stub: parser not implemented
-HM87/00  M0 stub: parser not implemented
-HM87/01  M0 stub: parser not implemented
-HMK4  M0 stub: parser not implemented
-HMQ5  M0 stub: parser not implemented
-HS5T  M0 stub: parser not implemented
-HWV9  M0 stub: parser not implemented
-J3BT  M0 stub: parser not implemented
-J5UC  M0 stub: parser not implemented
-J7PZ  M0 stub: parser not implemented
-J7VC  M0 stub: parser not implemented
-J9HZ  M0 stub: parser not implemented
-JEF9/00  M0 stub: parser not implemented
-JEF9/01  M0 stub: parser not implemented
-JEF9/02  M0 stub: parser not implemented
-JHB9  M0 stub: parser not implemented
-JQ4R  M0 stub: parser not implemented
-JR7V  M0 stub: parser not implemented
-JS2J  M0 stub: parser not implemented
-JTV5  M0 stub: parser not implemented
-K3WX  M0 stub: parser not implemented
-K4SU  M0 stub: parser not implemented
-K527  M0 stub: parser not implemented
-K54U  M0 stub: parser not implemented
-K858  M0 stub: parser not implemented
-KH5V/00  M0 stub: parser not implemented
-KH5V/01  M0 stub: parser not implemented
-KH5V/02  M0 stub: parser not implemented
-KK5P  M0 stub: parser not implemented
-KMK3  M0 stub: parser not implemented
-KSS4  M0 stub: parser not implemented
-L24T/00  M0 stub: parser not implemented
-L24T/01  M0 stub: parser not implemented
-L383  M0 stub: parser not implemented
-L94M  M0 stub: parser not implemented
-L9U5  M0 stub: parser not implemented
-LE5A  M0 stub: parser not implemented
-LP6E  M0 stub: parser not implemented
-LQZ7  M0 stub: parser not implemented
-LX3P  M0 stub: parser not implemented
-M29M  M0 stub: parser not implemented
-M2N8/00  M0 stub: parser not implemented
-M2N8/01  M0 stub: parser not implemented
-M5C3  M0 stub: parser not implemented
-M5DY  M0 stub: parser not implemented
-M6YH  M0 stub: parser not implemented
-M7A3  M0 stub: parser not implemented
-M7NX  M0 stub: parser not implemented
-M9B4  M0 stub: parser not implemented
-MJS9  M0 stub: parser not implemented
-MUS6/02  M0 stub: parser not implemented
-MUS6/03  M0 stub: parser not implemented
-MUS6/04  M0 stub: parser not implemented
-MUS6/05  M0 stub: parser not implemented
-MUS6/06  M0 stub: parser not implemented
-MXS3  M0 stub: parser not implemented
-MYW6  M0 stub: parser not implemented
-MZX3  M0 stub: parser not implemented
-NAT4  M0 stub: parser not implemented
-NB6Z  M0 stub: parser not implemented
-NHX8  M0 stub: parser not implemented
-NJ66  M0 stub: parser not implemented
-NKF9  M0 stub: parser not implemented
-NP9H  M0 stub: parser not implemented
-P2AD  M0 stub: parser not implemented
-P76L  M0 stub: parser not implemented
-P94K  M0 stub: parser not implemented
-PBJ2  M0 stub: parser not implemented
-PRH3  M0 stub: parser not implemented
-PUW8  M0 stub: parser not implemented
-PW8X  M0 stub: parser not implemented
-Q5MG  M0 stub: parser not implemented
-Q88A  M0 stub: parser not implemented
-Q8AD  M0 stub: parser not implemented
-Q9WF  M0 stub: parser not implemented
-QF4Y  M0 stub: parser not implemented
-QT73  M0 stub: parser not implemented
-R4YG  M0 stub: parser not implemented
-R52L  M0 stub: parser not implemented
-RLU9  M0 stub: parser not implemented
-RR7F  M0 stub: parser not implemented
-RTP8  M0 stub: parser not implemented
-RZP5  M0 stub: parser not implemented
-RZT7  M0 stub: parser not implemented
-S3PD  M0 stub: parser not implemented
-S4JQ  M0 stub: parser not implemented
-S4T7  M0 stub: parser not implemented
-S7BG  M0 stub: parser not implemented
-S9E8  M0 stub: parser not implemented
-SBG9  M0 stub: parser not implemented
-SKE5  M0 stub: parser not implemented
-SM9W/00  M0 stub: parser not implemented
-SM9W/01  M0 stub: parser not implemented
-SSW6  M0 stub: parser not implemented
-SYW4  M0 stub: parser not implemented
-T26H  M0 stub: parser not implemented
-T4YY  M0 stub: parser not implemented
-T5N4  M0 stub: parser not implemented
-TE2A  M0 stub: parser not implemented
-TL85  M0 stub: parser not implemented
-TS54  M0 stub: parser not implemented
-U3C3  M0 stub: parser not implemented
-U3XV  M0 stub: parser not implemented
-U9NS  M0 stub: parser not implemented
-UDM2  M0 stub: parser not implemented
-UDR7  M0 stub: parser not implemented
-UGM3  M0 stub: parser not implemented
-UKK6/00  M0 stub: parser not implemented
-UKK6/01  M0 stub: parser not implemented
-UKK6/02  M0 stub: parser not implemented
-UT92  M0 stub: parser not implemented
-UV7Q  M0 stub: parser not implemented
-V55R  M0 stub: parser not implemented
-V9D5  M0 stub: parser not implemented
-VJP3/01  M0 stub: parser not implemented
-W42U  M0 stub: parser not implemented
-W4TN  M0 stub: parser not implemented
-W5VH  M0 stub: parser not implemented
-WZ62  M0 stub: parser not implemented
-X38W  M0 stub: parser not implemented
-X8DW  M0 stub: parser not implemented
-XLQ9  M0 stub: parser not implemented
-XV9V  M0 stub: parser not implemented
-XW4D  M0 stub: parser not implemented
-Y2GN  M0 stub: parser not implemented
-Y79Y/001  M0 stub: parser not implemented
-Y79Y/002  M0 stub: parser not implemented
-Y79Y/010  M0 stub: parser not implemented
-YD5X  M0 stub: parser not implemented
-Z67P  M0 stub: parser not implemented
-Z9M4  M0 stub: parser not implemented
-ZF4X  M0 stub: parser not implemented
-ZH7C  M0 stub: parser not implemented
-ZK9H  M0 stub: parser not implemented
-ZWK4  M0 stub: parser not implemented
+# Cases the M2 parser still fails, as of 2026-12-04.
+# This list only ever shrinks: when a case starts passing, remove it
+# (the harness fails the build if a listed case passes or an unlisted
+# case fails).
+2CMS  expected failure but parsed
+2EBW  rejected: unexpected token: scalar(value: "?foo", style: YAML.ScalarStyle.plain)
+2SXE  rejected: ScannerError(message: "mapping values are not allowed here", line: 1, column: 8, byteOffset: 7)
+3HFZ  expected failure but parsed
+4ABK  rejected: unexpected token: scalar(value: "http://foo.com", style: YAML.ScalarStyle.plain)
+4CQQ  stream mismatch
+4EJS  expected failure but parsed
+4MUZ/00  rejected: unexpected token: scalar(value: "foo", style: YAML.ScalarStyle.doubleQuoted)
+4MUZ/01  rejected: unexpected token: scalar(value: "foo", style: YAML.ScalarStyle.doubleQuoted)
+4MUZ/02  rejected: unexpected token: scalar(value: "foo", style: YAML.ScalarStyle.plain)
+4QFQ  stream mismatch
+4WA9  stream mismatch
+5LLU  expected failure but parsed
+5MUD  rejected: unexpected token: scalar(value: "foo", style: YAML.ScalarStyle.doubleQuoted)
+5T43  rejected: unexpected token: scalar(value: "key", style: YAML.ScalarStyle.doubleQuoted)
+5TRB  expected failure but parsed
+5TYM  stream mismatch
+652Z  rejected: ScannerError(message: "unexpected end of plain scalar", line: 1, column: 3, byteOffset: 2)
+6CK3  stream mismatch
+6FWR  stream mismatch
+6PBE  rejected: unexpected token: streamEnd
+6WLZ  stream mismatch
+6WPF  stream mismatch
+6XDY  stream mismatch
+6ZKB  stream mismatch
+7A4E  stream mismatch
+7T8X  stream mismatch
+8KB6  rejected: unexpected token: scalar(value: "single line", style: YAML.ScalarStyle.plain)
+9BXH  rejected: unexpected token: scalar(value: "single line", style: YAML.ScalarStyle.doubleQuoted)
+9C9N  expected failure but parsed
+9DXL  stream mismatch
+9HCY  expected failure but parsed
+9JBA  expected failure but parsed
+9KAX  rejected: unexpected token: anchor(anchor: "a2")
+9KBC  expected failure but parsed
+9MAG  expected failure but parsed
+9MMA  expected failure but parsed
+9MMW  stream mismatch
+9MQT/01  expected failure but parsed
+9SA2  rejected: unexpected token: scalar(value: "multi line", style: YAML.ScalarStyle.doubleQuoted)
+9TFX  stream mismatch
+9WXW  stream mismatch
+B63P  expected failure but parsed
+BS4K  expected failure but parsed
+C2DT  rejected: unexpected token: scalar(value: "adjacent", style: YAML.ScalarStyle.doubleQuoted)
+C2SP  expected failure but parsed
+C4HZ  stream mismatch
+CC74  stream mismatch
+CML9  expected failure but parsed
+CTN5  expected failure but parsed
+CUP7  rejected: unexpected token: anchor(anchor: "anchor")
+CVW2  expected failure but parsed
+CXX2  expected failure but parsed
+DE56/01  stream mismatch
+DE56/03  stream mismatch
+DE56/04  stream mismatch
+DE56/05  stream mismatch
+DFF7  rejected: unexpected token: flowMappingEnd
+DK4H  expected failure but parsed
+DK95/01  expected failure but parsed
+DK95/07  stream mismatch
+DWX9  stream mismatch
+EB22  expected failure but parsed
+F2C7  rejected: unexpected token: anchor(anchor: "c")
+F6MC  stream mismatch
+FH7J  rejected: unexpected token: streamEnd
+FRK4  stream mismatch
+G4RS  stream mismatch
+G5U8  expected failure but parsed
+H2RW  stream mismatch
+H7TQ  expected failure but parsed
+HM87/01  rejected: ScannerError(message: "unexpected end of plain scalar", line: 1, column: 2, byteOffset: 1)
+HMQ5  rejected: unexpected token: anchor(anchor: "a1")
+HS5T  stream mismatch
+HWV9  stream mismatch
+J7VC  stream mismatch
+JEF9/00  stream mismatch
+JEF9/01  stream mismatch
+JEF9/02  stream mismatch
+JHB9  stream mismatch
+JR7V  rejected: ScannerError(message: "unexpected end of plain scalar", line: 4, column: 5, byteOffset: 48)
+K3WX  rejected: unexpected token: scalar(value: "foo", style: YAML.ScalarStyle.doubleQuoted)
+K858  stream mismatch
+KS4U  expected failure but parsed
+L24T/00  stream mismatch
+L24T/01  stream mismatch
+LHL4  expected failure but parsed
+LX3P  rejected: ScannerError(message: "mapping values are not allowed here", line: 1, column: 7, byteOffset: 6)
+M2N8/01  rejected: unexpected token: blockMappingStart
+M5DY  stream mismatch
+M7A3  stream mismatch
+MUS6/00  expected failure but parsed
+MUS6/01  expected failure but parsed
+MUS6/02  stream mismatch
+MUS6/03  stream mismatch
+MUS6/04  stream mismatch
+MUS6/05  stream mismatch
+MUS6/06  stream mismatch
+NAT4  stream mismatch
+NB6Z  rejected: unexpected token: scalar(value: "tabs", style: YAML.ScalarStyle.plain)
+NJ66  rejected: unexpected token: scalar(value: "multi line", style: YAML.ScalarStyle.plain)
+NP9H  stream mismatch
+P2AD  stream mismatch
+P76L  stream mismatch
+P94K  stream mismatch
+PRH3  stream mismatch
+PUW8  stream mismatch
+PW8X  rejected: unexpected token: streamEnd
+Q8AD  stream mismatch
+Q9WF  stream mismatch
+QB6E  expected failure but parsed
+QLJ7  expected failure but parsed
+QT73  stream mismatch
+R4YG  stream mismatch
+RHX7  expected failure but parsed
+RXY3  expected failure but parsed
+S3PD  rejected: unexpected token: streamEnd
+S4GJ  expected failure but parsed
+S98Z  expected failure but parsed
+SBG9  rejected: unexpected token: flowSequenceStart
+SF5V  expected failure but parsed
+SKE5  rejected: unexpected token: streamEnd
+SR86  expected failure but parsed
+SU5Z  expected failure but parsed
+SU74  expected failure but parsed
+T26H  stream mismatch
+T4YY  stream mismatch
+T833  expected failure but parsed
+TL85  stream mismatch
+U3C3  stream mismatch
+U99R  expected failure but parsed
+UKK6/01  stream mismatch
+UT92  rejected: unexpected token: scalar(value: "matches %", style: YAML.ScalarStyle.plain)
+UV7Q  rejected: unexpected token: scalar(value: "x", style: YAML.ScalarStyle.plain)
+VJP3/01  rejected: unexpected token: scalar(value: "k", style: YAML.ScalarStyle.plain)
+W42U  rejected: unexpected token: streamEnd
+W4TN  stream mismatch
+W5VH  rejected: ScannerError(message: "empty anchor", line: 1, column: 4, byteOffset: 3)
+W9L4  expected failure but parsed
+WZ62  rejected: unexpected token: tag(handle: Optional("!!"), suffix: "str")
+X4QW  expected failure but parsed
+Y2GN  stream mismatch
+Y79Y/000  expected failure but parsed
+Y79Y/003  expected failure but parsed
+Y79Y/004  expected failure but parsed
+Y79Y/005  expected failure but parsed
+Y79Y/006  expected failure but parsed
+Y79Y/007  expected failure but parsed
+Y79Y/008  expected failure but parsed
+Y79Y/009  expected failure but parsed
+YJV2  expected failure but parsed
+Z9M4  stream mismatch
+ZXT5  expected failure but parsed

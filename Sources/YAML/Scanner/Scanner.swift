@@ -16,12 +16,17 @@ public final class Scanner {
     var indent: Int = -1
     private var indents: [Int] = []
 
-    /// The simple key currently being tracked, if any.
-    private var simpleKey: SimpleKey?
-    private var simpleKeysAllowed = true
-    /// The 0-based column where the last potential simple key started.
-    /// Used by the value indicator to determine the block indent.
-    var lastKeyColumn: Int?
+    /// Possible simple keys, keyed by flow level. A simple key is a scalar,
+    /// anchor, tag, or flow-collection-start that may be followed by a value
+    /// indicator (`:`) on the same line. The value indicator consumes the
+    /// pending key and, in block context, opens a block mapping.
+    var possibleSimpleKeys: [Int: SimpleKey] = [:]
+    var simpleKeysAllowed = true
+    /// True if the most recently consumed token was a flow-collection end
+    /// (`}` or `]`). A flow collection in key position is followed by a
+    /// value indicator, which is valid even though `simpleKeysAllowed` is
+    /// false after the flow end.
+    var lastConsumedWasFlowEnd = false
 
     /// The current flow nesting depth (0 = block context).
     var flowLevel = 0
@@ -40,6 +45,7 @@ public final class Scanner {
             try fetchMoreTokens()
         }
         let t = tokens.removeFirst()
+        lastConsumedWasFlowEnd = (t == .flowMappingEnd || t == .flowSequenceEnd)
         tokensParsed += 1
         return t
     }
@@ -56,11 +62,6 @@ public final class Scanner {
     }
 
     private func fetchMoreTokens() throws {
-        // Skip whitespace and comments between tokens.
-        try skipToNextToken()
-        // Unwind indentation: if the current column is less than the block
-        // indent, pop the indent stack (matching PyYAML's unwind_indent).
-        unwindIndent(reader.column - 1)
         // The stream start must always be emitted first, even for an empty
         // or whitespace-only stream.
         if !streamStartFetched {
@@ -68,19 +69,54 @@ public final class Scanner {
             tokens.append(.streamStart)
             return
         }
-        if reader.isAtEnd {
-            if !streamEndFetched {
-                streamEndFetched = true
-                tokens.append(.streamEnd)
+        // Fetch tokens until the queue holds a token that is not a pending
+        // simple key. While the next token to be consumed is a potential
+        // simple key, we must scan ahead (to the value indicator) so the KEY
+        // token can be inserted before the key scalar is consumed by the
+        // parser (libyaml's need_more_tokens loop).
+        while true {
+            // Skip whitespace and comments between tokens.
+            try skipToNextToken()
+            // Remove obsolete possible simple keys (they must be on the
+            // current line and no longer than 1024 characters).
+            try removeStaleSimpleKeys()
+            // Unwind indentation: if the current column is less than the
+            // block indent, pop the indent stack and emit blockEnd.
+            unwindIndent(reader.column - 1)
+            if reader.isAtEnd {
+                if !streamEndFetched {
+                    streamEndFetched = true
+                    // Close any open block collections before the stream end.
+                    unwindIndent(-1)
+                    try removePossibleSimpleKey()
+                    simpleKeysAllowed = false
+                    tokens.append(.streamEnd)
+                }
+                return
             }
-            return
+            // If the next token to be consumed is a pending simple key, fetch
+            // the value indicator first so the KEY token can be inserted
+            // before the key scalar is consumed.
+            if needMoreTokens() {
+                try fetchNextToken()
+                continue
+            }
+            try fetchNextToken()
+            if !needMoreTokens() { break }
         }
-        try fetchNextToken()
+    }
+
+    /// Whether more tokens must be fetched: the next token to be consumed is
+    /// a pending simple key, so the value indicator must be scanned to insert
+    /// the KEY token before the key scalar is consumed.
+    private func needMoreTokens() -> Bool {
+        guard let key = possibleSimpleKeys[flowLevel] else { return false }
+        return key.tokenNumber <= tokensParsed + tokens.count
     }
 
     /// Increase the block indentation if the column is greater than the
     /// current indent. Returns true if the indent was increased.
-    private func addIndent(_ column: Int) -> Bool {
+    func addIndent(_ column: Int) -> Bool {
         guard indent < column else { return false }
         indents.append(indent)
         indent = column
@@ -88,15 +124,72 @@ public final class Scanner {
     }
 
     /// Decrease the block indentation to the given column, popping the
-    /// indent stack as needed. In flow context, indentation is ignored.
-    private func unwindIndent(_ column: Int) {
+    /// indent stack and emitting a blockEnd for each level closed. In flow
+    /// context, indentation is ignored.
+    func unwindIndent(_ column: Int) {
         guard flowLevel == 0 else { return }
         while indent > column {
             indent = indents.popLast() ?? -1
+            tokens.append(.blockEnd)
+        }
+    }
+
+    // MARK: - Simple keys
+
+    /// Record that the next token may start a simple key. Called before
+    /// emitting a scalar, anchor, tag, or flow-collection-start token.
+    func savePossibleSimpleKey() throws {
+        guard simpleKeysAllowed else { return }
+        // A simple key is required when it is at the current block indent
+        // (it must be followed by a value indicator on the same line).
+        let required = flowLevel == 0 && indent == (reader.column - 1)
+        try removePossibleSimpleKey()
+        let tokenNumber = tokensParsed + tokens.count
+        let key = SimpleKey(
+            tokenNumber: tokenNumber,
+            required: required,
+            mark: reader.byteOffset,
+            line: reader.line,
+            column: reader.column - 1
+        )
+        possibleSimpleKeys[flowLevel] = key
+    }
+
+    /// Remove the possible simple key at the current flow level. Throws if
+    /// the key was required (it must be followed by a value indicator).
+    func removePossibleSimpleKey() throws {
+        guard let key = possibleSimpleKeys[flowLevel] else { return }
+        if key.required {
+            throw scannerError(
+                "while scanning a simple key",
+                line: key.line, column: key.column + 1, offset: key.mark
+            )
+        }
+        possibleSimpleKeys[flowLevel] = nil
+    }
+
+    /// Remove possible simple keys that are no longer valid: they must be on
+    /// the current line and no longer than 1024 characters.
+    private func removeStaleSimpleKeys() throws {
+        for (level, key) in possibleSimpleKeys {
+            if key.line != reader.line
+                || reader.byteOffset - key.mark > 1024 {
+                if key.required {
+                    throw scannerError(
+                        "while scanning a simple key",
+                        line: key.line, column: key.column + 1, offset: key.mark
+                    )
+                }
+                possibleSimpleKeys[level] = nil
+            }
         }
     }
 
     /// Consume blanks, line breaks and comments until a token begins.
+    ///
+    /// In block context, a line break resets `simpleKeysAllowed` so that a
+    /// new key may begin on the next line (libyaml sets simple_key_allowed
+    /// to 1 at the start of a line).
     private func skipToNextToken() throws {
         while true {
             guard let c = reader.peek() else { return }
@@ -109,16 +202,20 @@ public final class Scanner {
                 }
             } else if c == "\n" || c == "\r" {
                 reader.advance()
+                // A new line in block context allows a new simple key.
+                if flowLevel == 0 {
+                    simpleKeysAllowed = true
+                }
             } else {
                 return
             }
         }
     }
 
-    /// Fetch a single token based on the current character.
+    /// Fetch a single token based on the current character. Only called when
+    /// the reader is not at end of input (the caller checks first).
     private func fetchNextToken() throws {
         guard let c = reader.peek() else {
-            tokens.append(.streamEnd)
             return
         }
 
@@ -141,37 +238,67 @@ public final class Scanner {
         case "[":
             reader.advance()
             flowLevel += 1
+            simpleKeysAllowed = true
             tokens.append(.flowSequenceStart)
         case "{":
             reader.advance()
             flowLevel += 1
+            simpleKeysAllowed = true
             tokens.append(.flowMappingStart)
         case "]":
+            try removePossibleSimpleKey()
             reader.advance()
             flowLevel -= 1
+            simpleKeysAllowed = false
             tokens.append(.flowSequenceEnd)
         case "}":
+            try removePossibleSimpleKey()
             reader.advance()
             flowLevel -= 1
+            simpleKeysAllowed = false
             tokens.append(.flowMappingEnd)
         case ",":
+            simpleKeysAllowed = true
+            try removePossibleSimpleKey()
             reader.advance()
             tokens.append(.flowEntry)
         case "-":
             if isBlockEntry() {
                 if flowLevel == 0 {
-                    _ = addIndent(reader.column - 1)
+                    if !simpleKeysAllowed {
+                        throw scannerError(
+                            "sequence entries are not allowed here",
+                            line: reader.line, column: reader.column,
+                            offset: reader.byteOffset)
+                    }
+                    if addIndent(reader.column - 1) {
+                        tokens.append(.blockSequenceStart)
+                    }
                 }
+                simpleKeysAllowed = true
+                try removePossibleSimpleKey()
                 reader.advance()
                 tokens.append(.blockEntry)
             } else {
+                try savePossibleSimpleKey()
+                simpleKeysAllowed = false
                 try fetchPlainScalar()
             }
         case "?":
             if isIndicatorFollowedByBlank() {
                 if flowLevel == 0 {
-                    _ = addIndent(reader.column - 1)
+                    if !simpleKeysAllowed {
+                        throw scannerError(
+                            "mapping keys are not allowed here",
+                            line: reader.line, column: reader.column,
+                            offset: reader.byteOffset)
+                    }
+                    if addIndent(reader.column - 1) {
+                        tokens.append(.blockMappingStart)
+                    }
                 }
+                simpleKeysAllowed = flowLevel == 0
+                try removePossibleSimpleKey()
                 reader.advance()
                 tokens.append(.key)
             } else {
@@ -179,10 +306,30 @@ public final class Scanner {
             }
         case ":":
             if isValueIndicator() {
-                if flowLevel == 0 {
-                    // Use the key's column (PyYAML's key.column) for the
-                    // indent, not the `:` column.
-                    _ = addIndent(lastKeyColumn ?? (reader.column - 1))
+                if let key = possibleSimpleKeys[flowLevel] {
+                    possibleSimpleKeys[flowLevel] = nil
+                    let idx = key.tokenNumber - tokensParsed
+                    tokens.insert(.key, at: idx)
+                    if flowLevel == 0 {
+                        if addIndent(key.column) {
+                            tokens.insert(.blockMappingStart, at: idx)
+                        }
+                    }
+                    simpleKeysAllowed = false
+                } else {
+                    if flowLevel == 0 {
+                        if !simpleKeysAllowed && !lastConsumedWasFlowEnd {
+                            throw scannerError(
+                                "mapping values are not allowed here",
+                                line: reader.line, column: reader.column,
+                                offset: reader.byteOffset)
+                        }
+                        if addIndent(reader.column - 1) {
+                            tokens.append(.blockMappingStart)
+                        }
+                    }
+                    simpleKeysAllowed = flowLevel == 0
+                    try removePossibleSimpleKey()
                 }
                 reader.advance()
                 tokens.append(.value)
@@ -190,18 +337,32 @@ public final class Scanner {
                 try fetchPlainScalar()
             }
         case "*":
+            try savePossibleSimpleKey()
+            simpleKeysAllowed = false
             try fetchAnchor(.alias)
         case "&":
+            try savePossibleSimpleKey()
+            simpleKeysAllowed = false
             try fetchAnchor(.anchor)
         case "!":
+            try savePossibleSimpleKey()
+            simpleKeysAllowed = false
             try fetchTag()
         case "|", ">":
+            simpleKeysAllowed = true
+            try removePossibleSimpleKey()
             try fetchBlockScalar()
         case "'":
+            try savePossibleSimpleKey()
+            simpleKeysAllowed = false
             try fetchFlowScalar(.singleQuoted)
         case "\"":
+            try savePossibleSimpleKey()
+            simpleKeysAllowed = false
             try fetchFlowScalar(.doubleQuoted)
         default:
+            try savePossibleSimpleKey()
+            simpleKeysAllowed = false
             try fetchPlainScalar()
         }
     }
@@ -231,7 +392,12 @@ public final class Scanner {
     }
 
     private func fetchDocumentIndicator(_ kind: Token) throws {
-        // Consume the three characters.
+        unwindIndent(-1)
+        try removePossibleSimpleKey()
+        // A document indicator may be followed by the document's first key,
+        // so simple keys are allowed after it (libyaml sets simple_key_allowed
+        // to 1 here).
+        simpleKeysAllowed = true
         reader.advance(); reader.advance(); reader.advance()
         tokens.append(kind)
     }
@@ -240,6 +406,7 @@ public final class Scanner {
 /// A tracked simple key (for the parser; the scanner records it).
 struct SimpleKey {
     var tokenNumber: Int
+    var required: Bool
     var mark: Int
     var line: Int
     var column: Int

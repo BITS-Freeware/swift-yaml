@@ -5,8 +5,11 @@
   unit tests covering every token kind and every scalar style (spec examples
   for chapters 5–8). Fixed 4 real scanner bugs the tests exposed (streamStart
   ordering, tag-handle split, block-scalar blank-line capture, keep chomping).
-- **Next step:** M1 — extend scanner tests toward the full spec example set,
-  then move to M2 (parser: events).
+  Added `ScannerSpecExamples.swift`: 8 tests named after spec examples 5.3–5.12
+  (block/flow indicators, comment, node properties, block scalars, quoted
+  scalars, directive, tabs/spaces) asserting full token streams. All pass.
+- **Next step:** M1 — extend `ScannerSpecExamples` to the remaining spec
+  examples (chapters 6–8), then move to M2 (parser: events).
 - **Blocked on:** nothing.
 
 ## Starting pass count (M0 baseline)
@@ -48,3 +51,6 @@
   for empty/whitespace streams, tag-handle split dropped the leading `!`,
   block scalars dropped blank lines, and keep chomping lost trailing newlines.
   All 57 pass; conformance still 95/402.
+- 2026-12-03: M1 — added `ScannerSpecExamples.swift` (8 tests, spec examples
+  5.3–5.12, full token-stream assertions); removed temp probe/dump files.
+  68 tests pass; conformance still 95/402.

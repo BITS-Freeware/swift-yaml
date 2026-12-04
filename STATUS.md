@@ -1,15 +1,15 @@
 # Status
 
 - **Current milestone:** M1 (scanner)
-- **Last done:** scanner restored from scratch, made to compile, and given 57
-  unit tests covering every token kind and every scalar style (spec examples
-  for chapters 5–8). Fixed 4 real scanner bugs the tests exposed (streamStart
-  ordering, tag-handle split, block-scalar blank-line capture, keep chomping).
-  Added `ScannerSpecExamples.swift`: 8 tests named after spec examples 5.3–5.12
-  (block/flow indicators, comment, node properties, block scalars, quoted
-  scalars, directive, tabs/spaces) asserting full token streams. All pass.
-- **Next step:** M1 — extend `ScannerSpecExamples` to the remaining spec
-  examples (chapters 6–8), then move to M2 (parser: events).
+- **Last done:** extended `ScannerSpecExamples` to all spec examples for
+  chapters 5–8 (72 tests, each named after its example number, asserting the
+  full token stream against the vendored test-suite oracle). Fixed the
+  scanner bugs those tests exposed: plain/flow/block scalar line folding,
+  and unknown/reserved directives are now ignored with a warning (spec
+  6.13) instead of an error. Added `Tools/SpecDump`, a generator that
+  re-emits the oracle tests from the suite. All 130 tests pass.
+- **Next step:** M1 — verify the scanner against the full conformance suite
+  (event-level), then move to M2 (parser: events).
 - **Blocked on:** nothing.
 
 ## Starting pass count (M0 baseline)
@@ -54,3 +54,7 @@
 - 2026-12-03: M1 — added `ScannerSpecExamples.swift` (8 tests, spec examples
   5.3–5.12, full token-stream assertions); removed temp probe/dump files.
   68 tests pass; conformance still 95/402.
+- 2026-12-04: M1 — extended `ScannerSpecExamples` to all ch. 5–8 spec
+  examples (72 tests) via the new `Tools/SpecDump` generator; fixed plain/flow/
+  block scalar line folding and made unknown directives a warning (spec 6.13).
+  130 tests pass; conformance still 95/402.

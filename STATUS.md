@@ -1,14 +1,15 @@
 # Status
 
 - **Current milestone:** M2 (parser: tokens → events)
-- **Last done:** added the M2 event parser (`Sources/YAML/Parser.swift`) and
-  moved the event model into the library (`Sources/YAML/Event.swift`). The
-  scanner now emits explicit block-collection tokens and `key` tokens for
-  block mappings, and tag handles include their terminating `!` (spec 6.5.1,
-  decision 0002). Conformance rose 95 → **249 of 402**; `expected-failures.txt`
-  synced to the 153 still-failing cases so the gate tracks progress. All unit
-  tests (scanner + spec examples) pass; `scripts/check.sh` green.
-- **Next step:** M2 — work the 153 remaining conformance failures by category
+- **Last done:** scanner now drops a plain scalar's trailing line breaks
+  (before a dedented line, a comment, or end of input) — only breaks that
+  fold into a following content run are kept. Fixed 5 conformance cases
+  (4CQQ, J7VC, JHB9, M5DY, P94K) and corrected the spec-example 6.11 unit
+  test (its input is byte-identical to P94K, which expects `=VAL :value`).
+  Conformance rose 249 → **254 of 402**; `expected-failures.txt` synced to
+  the 148 still-failing cases. All unit tests pass; `scripts/check.sh`
+  green.
+- **Next step:** M2 — work the 148 remaining conformance failures by category
   (see report): "expected failure but parsed", "rejected: unexpected token",
   and "stream mismatch".
 - **Blocked on:** nothing.
@@ -37,23 +38,9 @@
 
 ## Log
 
-- 2026-12-03: repository set up with README, AGENTS, ROADMAP and STATUS.
-- 2026-12-03: CI red on `4db929f` — `ubuntu-latest` is now 26.04, unsupported
-  by `setup-swift@v2`. Pinned the Linux leg to `ubuntu-24.04` (decision 0001);
-  pushed `68924a7`.
-- 2026-12-03: M0 — vendored suite (402 cases) + `SOURCE.md`; event model +
-  `test.event` parser/renderer; conformance harness with
-  `expected-failures.txt` (307 entries); `scripts/check.sh`; CI workflow;
-  `.gitignore`. Starting pass count 95/402.
-- 2026-12-03: M1 — restored the WIP scanner, fixed its compile errors, added
-  57 scanner unit tests; fixed 4 scanner bugs (streamStart, tag-handle split,
-  block-scalar blank lines, keep chomping). 68 tests pass; conformance 95/402.
-- 2026-12-03: M1 — added `ScannerSpecExamples.swift` (spec examples 5.3–5.12).
-- 2026-12-04: M1 — extended `ScannerSpecExamples` to all ch. 5–8 examples
-  (72 tests) via `Tools/SpecDump`; fixed scalar line folding + unknown
-  directives (spec 6.13). 130 tests pass; conformance 95/402.
-- 2026-12-04: M2 — added the event parser (`Parser.swift`), moved the event
-  model into the library, added block-collection/`key` scanner tokens and
-  spec-6.5.1 tag handles (decision 0002); added `Tools/Probe`. Conformance
-  95 → 249/402; synced `expected-failures.txt` (153 entries); all unit tests
-  green; `check.sh` green. Pushed `1a4a471`.
+- 2026-12-04: M2 — scanner drops plain-scalar trailing line breaks (before a
+  dedented line, comment, or EOF); fixed 5 conformance cases (4CQQ, J7VC,
+  JHB9, M5DY, P94K) and corrected the spec-6.11 unit test (input identical to
+  P94K). Conformance 249 → 254/402; synced `expected-failures.txt` (148
+  entries); all unit tests green; `check.sh` green. Pushed `97e0a83`.
+- Older entries: see `docs/LOG.md`.

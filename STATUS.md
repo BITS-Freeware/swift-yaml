@@ -1,15 +1,16 @@
 # Status
 
-- **Current milestone:** M1 (scanner)
-- **Last done:** extended `ScannerSpecExamples` to all spec examples for
-  chapters 5–8 (72 tests, each named after its example number, asserting the
-  full token stream against the vendored test-suite oracle). Fixed the
-  scanner bugs those tests exposed: plain/flow/block scalar line folding,
-  and unknown/reserved directives are now ignored with a warning (spec
-  6.13) instead of an error. Added `Tools/SpecDump`, a generator that
-  re-emits the oracle tests from the suite. All 130 tests pass.
-- **Next step:** M1 — verify the scanner against the full conformance suite
-  (event-level), then move to M2 (parser: events).
+- **Current milestone:** M2 (parser: tokens → events)
+- **Last done:** added the M2 event parser (`Sources/YAML/Parser.swift`) and
+  moved the event model into the library (`Sources/YAML/Event.swift`). The
+  scanner now emits explicit block-collection tokens and `key` tokens for
+  block mappings, and tag handles include their terminating `!` (spec 6.5.1,
+  decision 0002). Conformance rose 95 → **249 of 402**; `expected-failures.txt`
+  synced to the 153 still-failing cases so the gate tracks progress. All unit
+  tests (scanner + spec examples) pass; `scripts/check.sh` green.
+- **Next step:** M2 — work the 153 remaining conformance failures by category
+  (see report): "expected failure but parsed", "rejected: unexpected token",
+  and "stream mismatch".
 - **Blocked on:** nothing.
 
 ## Starting pass count (M0 baseline)
@@ -44,17 +45,15 @@
   `test.event` parser/renderer; conformance harness with
   `expected-failures.txt` (307 entries); `scripts/check.sh`; CI workflow;
   `.gitignore`. Starting pass count 95/402.
-- 2026-12-03: M1 — restored the WIP scanner, fixed its compile errors (cross-file
-  state widened to `internal`; Reader UTF-16/UTF-32 decoding), then added 57
-  scanner unit tests (every token kind + every scalar style, spec examples
-  ch. 5–8). Tests exposed and fixed 4 scanner bugs: `streamStart` not emitted
-  for empty/whitespace streams, tag-handle split dropped the leading `!`,
-  block scalars dropped blank lines, and keep chomping lost trailing newlines.
-  All 57 pass; conformance still 95/402.
-- 2026-12-03: M1 — added `ScannerSpecExamples.swift` (8 tests, spec examples
-  5.3–5.12, full token-stream assertions); removed temp probe/dump files.
-  68 tests pass; conformance still 95/402.
-- 2026-12-04: M1 — extended `ScannerSpecExamples` to all ch. 5–8 spec
-  examples (72 tests) via the new `Tools/SpecDump` generator; fixed plain/flow/
-  block scalar line folding and made unknown directives a warning (spec 6.13).
-  130 tests pass; conformance still 95/402.
+- 2026-12-03: M1 — restored the WIP scanner, fixed its compile errors, added
+  57 scanner unit tests; fixed 4 scanner bugs (streamStart, tag-handle split,
+  block-scalar blank lines, keep chomping). 68 tests pass; conformance 95/402.
+- 2026-12-03: M1 — added `ScannerSpecExamples.swift` (spec examples 5.3–5.12).
+- 2026-12-04: M1 — extended `ScannerSpecExamples` to all ch. 5–8 examples
+  (72 tests) via `Tools/SpecDump`; fixed scalar line folding + unknown
+  directives (spec 6.13). 130 tests pass; conformance 95/402.
+- 2026-12-04: M2 — added the event parser (`Parser.swift`), moved the event
+  model into the library, added block-collection/`key` scanner tokens and
+  spec-6.5.1 tag handles (decision 0002); added `Tools/Probe`. Conformance
+  95 → 249/402; synced `expected-failures.txt` (153 entries); all unit tests
+  green; `check.sh` green. Pushed `1a4a471`.

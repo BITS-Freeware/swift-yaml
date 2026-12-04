@@ -28,8 +28,6 @@
 6ZKB  — stream mismatch
 7A4E  — stream mismatch
 7T8X  — stream mismatch
-8KB6  — rejected: unexpected token: scalar(value: "single line", style: YAML.ScalarStyle.plain)
-9BXH  — rejected: unexpected token: scalar(value: "single line", style: YAML.ScalarStyle.doubleQuoted)
 9C9N  — expected failure but parsed
 9DXL  — stream mismatch
 9HCY  — expected failure but parsed
@@ -116,7 +114,6 @@ RXY3  — expected failure but parsed
 S3PD  — rejected: unexpected token: streamEnd
 S4GJ  — expected failure but parsed
 S98Z  — expected failure but parsed
-SBG9  — rejected: unexpected token: flowSequenceStart
 SF5V  — expected failure but parsed
 SKE5  — rejected: unexpected token: streamEnd
 SR86  — expected failure but parsed

@@ -251,8 +251,16 @@ public final class Parser {
     /// Parse the body of a flow mapping (after `flowMappingStart`, before
     /// `flowMappingEnd`).
     ///
-    /// The body is a sequence of `key` / node / [`value` / node] groups,
-    /// separated by `flowEntry` tokens. An absent value is a null scalar.
+    /// The body is a sequence of key/value pairs. A pair is one of:
+    /// - A `key` token followed by a key node, then an optional `value`
+    ///   token and value node.
+    /// - A `value` token with no preceding `key` (an empty key).
+    /// - A node token used directly as a key ("compact notation"), e.g.
+    ///   `{"key":value}` where the scanner emits the key and value as
+    ///   adjacent node tokens with no `key`/`value` tokens between them.
+    ///
+    /// An absent value is a null scalar. Pairs are separated by `flowEntry`
+    /// tokens.
     private func parseFlowMappingBody(into events: inout [Event]) throws {
         while let token = peek() {
             if case .flowMappingEnd = token {
@@ -272,13 +280,11 @@ public final class Parser {
                 } else {
                     events.append(.scalar(style: .plain, value: "", anchor: nil, tag: nil))
                 }
-                // Consume the separating flowEntry if present.
                 if case .flowEntry = peek() {
                     advance()
                 }
             } else if case .value = token {
                 // An empty key: a `value` token with no preceding `key`.
-                // The key is a null scalar.
                 events.append(.scalar(style: .plain, value: "", anchor: nil, tag: nil))
                 advance()
                 if let next = peek(), isNodeStart(next) {
@@ -286,10 +292,51 @@ public final class Parser {
                 } else {
                     events.append(.scalar(style: .plain, value: "", anchor: nil, tag: nil))
                 }
-                // Consume the separating flowEntry if present.
                 if case .flowEntry = peek() {
                     advance()
                 }
+            } else if isNodeStart(token) {
+                // Compact notation: a node token used directly as a key, with
+                // no `key` token emitted by the scanner. Two shapes:
+                // - A scalar or alias key: the scanner only omits the `key`
+                //   token when its simple key went stale (across a line
+                //   break), so a following `value` token is a parse error.
+                //   A following `flowEntry` / `flowMappingEnd` means the key
+                //   has a null value.
+                // - A collection key (e.g. `{{a: b}: c}`): a valid complex
+                //   key; a following `value` token introduces its value.
+                let isCollection: Bool
+                switch token {
+                case .flowMappingStart, .flowSequenceStart,
+                     .blockMappingStart, .blockSequenceStart:
+                    isCollection = true
+                default:
+                    isCollection = false
+                }
+                var keyEvents: [Event] = []
+                try parseNode(into: &keyEvents)
+                events.append(contentsOf: keyEvents)
+                if case .value = peek() {
+                    if !isCollection {
+                        throw ParserError.unexpectedToken("value")
+                    }
+                    advance()
+                    if let next = peek(), isNodeStart(next) {
+                        try parseNode(into: &events)
+                    } else {
+                        events.append(.scalar(style: .plain, value: "", anchor: nil, tag: nil))
+                    }
+                } else {
+                    events.append(.scalar(style: .plain, value: "", anchor: nil, tag: nil))
+                }
+                if case .flowEntry = peek() {
+                    advance()
+                }
+            } else if case .flowEntry = token {
+                // A bare flowEntry (or a double flowEntry) is a null entry.
+                advance()
+                events.append(.scalar(style: .plain, value: "", anchor: nil, tag: nil))
+                events.append(.scalar(style: .plain, value: "", anchor: nil, tag: nil))
             } else {
                 throw ParserError.unexpectedToken(String(describing: token))
             }

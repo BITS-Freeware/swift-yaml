@@ -26,5 +26,10 @@ let package = Package(
             path: "Tests/Conformance",
             exclude: ["yaml-test-suite", "expected-failures.txt"]
         ),
+        .executableTarget(
+            name: "SpecDump",
+            dependencies: ["YAML"],
+            path: "Tools/SpecDump"
+        ),
     ]
 )

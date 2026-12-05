@@ -44,7 +44,7 @@ extension Scanner {
                         break
                     }
                 }
-                if flowLevel > 0 && (ch == "," || ch == "?" || ch == "[" || ch == "]" || ch == "{" || ch == "}") {
+                if flowLevel > 0 && (ch == "," || ch == "[" || ch == "]" || ch == "{" || ch == "}") {
                     break
                 }
                 length += 1

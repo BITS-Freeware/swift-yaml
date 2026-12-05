@@ -66,14 +66,12 @@ G4RS  — stream mismatch
 G5U8  — expected failure but parsed
 H2RW  — stream mismatch
 H7TQ  — expected failure but parsed
-HM87/01  — rejected: ScannerError(message: "unexpected end of plain scalar", line: 1, column: 2, byteOffset: 1)
 HMQ5  — rejected: unexpected token: anchor(anchor: "a1")
 HS5T  — stream mismatch
 HWV9  — stream mismatch
 JEF9/00  — stream mismatch
 JEF9/01  — stream mismatch
 JEF9/02  — stream mismatch
-JR7V  — rejected: ScannerError(message: "unexpected end of plain scalar", line: 4, column: 5, byteOffset: 48)
 K3WX  — rejected: unexpected token: scalar(value: "foo", style: YAML.ScalarStyle.doubleQuoted)
 K858  — stream mismatch
 KS4U  — expected failure but parsed

@@ -126,8 +126,6 @@ W9L4  — expected failure but parsed
 WZ62  — rejected: unexpected token: tag(handle: Optional("!!"), suffix: "str")
 X4QW  — expected failure but parsed
 Y2GN  — stream mismatch
-Y79Y/000  — expected failure but parsed
-Y79Y/003  — expected failure but parsed
 Y79Y/004  — expected failure but parsed
 Y79Y/005  — expected failure but parsed
 Y79Y/006  — expected failure but parsed

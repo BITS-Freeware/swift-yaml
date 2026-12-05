@@ -219,7 +219,7 @@ public final class Scanner {
                 // context, is not valid indentation — but only when the
                 // line has content past the tab; a tab-only blank line is
                 // legal and is simply skipped.
-                if flowLevel == 0 && indent >= 0 && reader.column == 1 && restOfLineHasContent() {
+                if indent >= 0 && reader.column == 1 && restOfLineHasContent() {
                     throw scannerError(
                         "found character that cannot start any token",
                         line: reader.line, column: reader.column,

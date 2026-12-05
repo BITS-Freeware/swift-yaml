@@ -404,6 +404,22 @@ extension Scanner {
                 n += 1
             }
             let firstNonSpace = reader.peek(n)
+            // A tab in the indentation region is not allowed.
+            if let bi = baseIndent {
+                for i in 0..<bi {
+                    if reader.peek(i) == "\t" {
+                        throw scannerError(
+                            "found character that cannot start any token",
+                            line: reader.line, column: i + 1,
+                            offset: reader.byteOffset + i)
+                    }
+                }
+            } else if firstNonSpace == "\t" && n == 0 {
+                throw scannerError(
+                    "found character that cannot start any token",
+                    line: reader.line, column: 1,
+                    offset: reader.byteOffset)
+            }
             if firstNonSpace == nil { break }
             if firstNonSpace == "\n" || firstNonSpace == "\r" {
                 // Blank line.

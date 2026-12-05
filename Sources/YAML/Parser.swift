@@ -119,21 +119,25 @@ public final class Parser {
     /// - a collection: optional `anchor`, optional `tag`, then a
     ///   `blockMappingStart` / `blockSequenceStart` / `flowMappingStart` /
     ///   `flowSequenceStart` and its matching end.
-    private func parseNode(into events: inout [Event]) throws {
-        var anchor: String?
-        var tag: String?
+    private func parseNode(into events: inout [Event], anchor preAnchor: String? = nil, tag preTag: String? = nil) throws {
+        var anchor = preAnchor
+        var tag = preTag
 
-        // Optional anchor.
-        if case .anchor(let a) = peek() {
-            anchor = a
-            advance()
-        }
-        // Optional tag.
-        if case .tag = peek() {
-            if case .tag(let handle, let suffix) = peek() {
-                tag = resolveTag(handle: handle, suffix: suffix)
+        if preAnchor == nil {
+            // Optional anchor.
+            if case .anchor(let a) = peek() {
+                anchor = a
+                advance()
             }
-            advance()
+        }
+        if preTag == nil {
+            // Optional tag.
+            if case .tag = peek() {
+                if case .tag(let handle, let suffix) = peek() {
+                    tag = resolveTag(handle: handle, suffix: suffix)
+                }
+                advance()
+            }
         }
 
         // The node itself. If an anchor or tag was present but no node
@@ -169,7 +173,7 @@ public final class Parser {
         case .blockSequenceStart:
             advance()
             events.append(.sequenceStart(flow: false, anchor: anchor, tag: tag))
-            try parseBlockSequenceBody(into: &events)
+            try parseBlockSequenceBody(into: &events, explicit: true)
             events.append(.sequenceEnd)
 
         case .flowSequenceStart:
@@ -184,7 +188,7 @@ public final class Parser {
             // value at the same indent as its mapping key, or a key. Synthesize
             // the sequence start/end around the run of `blockEntry` tokens.
             events.append(.sequenceStart(flow: false, anchor: anchor, tag: tag))
-            try parseBlockSequenceBody(into: &events)
+            try parseBlockSequenceBody(into: &events, explicit: false)
             events.append(.sequenceEnd)
 
         case nil:
@@ -351,10 +355,13 @@ public final class Parser {
     ///
     /// The body is a sequence of `blockEntry` / node groups. An absent
     /// entry (a bare `-`) is a null scalar.
-    private func parseBlockSequenceBody(into events: inout [Event]) throws {
+    private func parseBlockSequenceBody(into events: inout [Event], explicit: Bool) throws {
         while let token = peek() {
             if case .blockEnd = token {
-                advance()
+                if explicit {
+                    advance()
+                    return
+                }
                 return
             }
             // An implicit block sequence (bare `blockEntry` tokens, no
@@ -369,12 +376,27 @@ public final class Parser {
             }
             if case .blockEntry = token {
                 advance()
-                // If the next token is another blockEntry or blockEnd, the
-                // entry is null.
-                if let next = peek(), isNodeStart(next) {
-                    try parseNode(into: &events)
+                // Entry-level anchor/tag (e.g. `- &a` or `- !!str`) are
+                // consumed here so an empty entry becomes a null scalar
+                // carrying them, while a real node follows through parseNode.
+                var anchor: String?
+                var tag: String?
+                if case .anchor(let a) = peek() {
+                    anchor = a
+                    advance()
+                }
+                if case .tag = peek() {
+                    if case .tag(let handle, let suffix) = peek() {
+                        tag = resolveTag(handle: handle, suffix: suffix)
+                    }
+                    advance()
+                }
+                // If the next token is another blockEntry, blockEnd, key,
+                // value, or end of stream, the entry is null.
+                if let next = peek(), !isSequenceItemStart(next) {
+                    events.append(.scalar(style: .plain, value: "", anchor: anchor, tag: tag))
                 } else {
-                    events.append(.scalar(style: .plain, value: "", anchor: nil, tag: nil))
+                    try parseNode(into: &events, anchor: anchor, tag: tag)
                 }
             } else {
                 throw ParserError.unexpectedToken(String(describing: token))
@@ -530,6 +552,19 @@ public final class Parser {
              .blockMappingStart, .blockSequenceStart,
              .flowMappingStart, .flowSequenceStart,
              .blockEntry:
+            return true
+        default:
+            return false
+        }
+    }
+
+    /// Whether a token can begin a sequence item, excluding a bare
+    /// `blockEntry` (which would start a new implicit sequence, not a node).
+    private func isSequenceItemStart(_ token: Token) -> Bool {
+        switch token {
+        case .alias, .scalar, .anchor, .tag,
+             .blockMappingStart, .blockSequenceStart,
+             .flowMappingStart, .flowSequenceStart:
             return true
         default:
             return false

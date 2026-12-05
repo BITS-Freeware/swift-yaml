@@ -15,7 +15,6 @@
 5TYM  — stream mismatch
 6CK3  — stream mismatch
 6FWR  — stream mismatch
-6PBE  — rejected: unexpected token: streamEnd
 6WLZ  — stream mismatch
 6WPF  — stream mismatch
 6XDY  — stream mismatch
@@ -54,9 +53,7 @@ DK95/01  — expected failure but parsed
 DK95/07  — stream mismatch
 DWX9  — stream mismatch
 EB22  — expected failure but parsed
-F2C7  — rejected: unexpected token: anchor(anchor: "c")
 F6MC  — stream mismatch
-FH7J  — rejected: unexpected token: streamEnd
 G4RS  — stream mismatch
 G5U8  — expected failure but parsed
 H2RW  — stream mismatch
@@ -91,7 +88,6 @@ P2AD  — stream mismatch
 P76L  — stream mismatch
 PRH3  — stream mismatch
 PUW8  — stream mismatch
-PW8X  — rejected: unexpected token: streamEnd
 Q8AD  — stream mismatch
 Q9WF  — stream mismatch
 QB6E  — expected failure but parsed
@@ -100,11 +96,9 @@ QT73  — stream mismatch
 R4YG  — stream mismatch
 RHX7  — expected failure but parsed
 RXY3  — expected failure but parsed
-S3PD  — rejected: unexpected token: streamEnd
 S4GJ  — expected failure but parsed
 S98Z  — expected failure but parsed
 SF5V  — expected failure but parsed
-SKE5  — rejected: unexpected token: streamEnd
 SR86  — expected failure but parsed
 SU5Z  — expected failure but parsed
 SU74  — expected failure but parsed
@@ -117,7 +111,6 @@ U99R  — expected failure but parsed
 UT92  — rejected: unexpected token: scalar(value: "matches %", style: YAML.ScalarStyle.plain)
 UV7Q  — rejected: unexpected token: scalar(value: "x", style: YAML.ScalarStyle.plain)
 VJP3/01  — rejected: unexpected token: scalar(value: "k", style: YAML.ScalarStyle.plain)
-W42U  — rejected: unexpected token: streamEnd
 W4TN  — stream mismatch
 W5VH  — rejected: ScannerError(message: "empty anchor", line: 1, column: 4, byteOffset: 3)
 W9L4  — expected failure but parsed

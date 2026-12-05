@@ -7,7 +7,6 @@
 2SXE  — rejected: ScannerError(message: "mapping values are not allowed here", line: 1, column: 8, byteOffset: 7)
 3HFZ  — expected failure but parsed
 4ABK  — rejected: unexpected token: scalar(value: "http://foo.com", style: YAML.ScalarStyle.plain)
-4EJS  — expected failure but parsed
 4MUZ/00  — rejected: unexpected token: scalar(value: "foo", style: YAML.ScalarStyle.doubleQuoted)
 4MUZ/01  — rejected: unexpected token: scalar(value: "foo", style: YAML.ScalarStyle.doubleQuoted)
 4MUZ/02  — rejected: unexpected token: scalar(value: "foo", style: YAML.ScalarStyle.plain)

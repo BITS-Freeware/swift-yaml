@@ -190,10 +190,34 @@ public final class Scanner {
     /// In block context, a line break resets `simpleKeysAllowed` so that a
     /// new key may begin on the next line (libyaml sets simple_key_allowed
     /// to 1 at the start of a line).
+    /// Whether the remainder of the current line (from the cursor) has any
+    /// character other than a space, tab, or comment-only line content.
+    private func restOfLineHasContent() -> Bool {
+        var i = 0
+        while let c = reader.peek(i) {
+            if c == "\n" || c == "\r" { return false }
+            if c != " " && c != "\t" { return true }
+            i += 1
+        }
+        return false
+    }
+
     private func skipToNextToken() throws {
         while true {
             guard let c = reader.peek() else { return }
-            if c == " " || c == "\t" {
+            if c == " " {
+                reader.advance()
+            } else if c == "\t" {
+                // A tab at the start of a line, inside an open block
+                // context, is not valid indentation — but only when the
+                // line has content past the tab; a tab-only blank line is
+                // legal and is simply skipped.
+                if flowLevel == 0 && indent >= 0 && reader.column == 1 && restOfLineHasContent() {
+                    throw scannerError(
+                        "found character that cannot start any token",
+                        line: reader.line, column: reader.column,
+                        offset: reader.byteOffset)
+                }
                 reader.advance()
             } else if c == "#" {
                 // Comment: skip to end of line.

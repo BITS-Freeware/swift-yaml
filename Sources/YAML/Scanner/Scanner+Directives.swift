@@ -59,13 +59,22 @@ extension Scanner {
             tokens.append(.tagDirective(handle: handle, prefix: prefix))
         default:
             // Reserved or unknown directives are ignored with a warning
-            // (spec 1.2.1). No token is emitted; the rest of the line is
-            // skipped by the code below.
-            break
+            // (spec 1.2.1). No token is emitted; skip the rest of the line.
+            while let c = reader.peek(), c != "\n", c != "\r" { reader.advance() }
+            if let c = reader.peek(), c == "\n" || c == "\r" { reader.advance() }
+            return
         }
-        // A directive must end at a line break.
+        // A directive must end at a line break (ignoring trailing
+        // whitespace and comments). Anything else is malformed.
         while let c = reader.peek(), c != "\n", c != "\r" {
-            reader.advance()
+            if c == "#" {
+                while let c2 = reader.peek(), c2 != "\n", c2 != "\r" { reader.advance() }
+                break
+            }
+            if c == " " || c == "\t" { reader.advance(); continue }
+            throw scannerError(
+                "directive must end at a line break",
+                line: startLine, column: startCol, offset: startOffset)
         }
         if let c = reader.peek(), c == "\n" || c == "\r" {
             reader.advance()

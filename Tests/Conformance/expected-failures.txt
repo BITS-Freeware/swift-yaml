@@ -21,17 +21,14 @@
 7A4E  — stream mismatch
 7T8X  — stream mismatch
 9DXL  — stream mismatch
-9HCY  — expected failure but parsed
 9JBA  — expected failure but parsed
 9KAX  — rejected: unexpected token: anchor(anchor: "a2")
 9KBC  — expected failure but parsed
-9MMA  — expected failure but parsed
 9MMW  — stream mismatch
 9MQT/01  — expected failure but parsed
 9SA2  — rejected: unexpected token: scalar(value: "multi line", style: YAML.ScalarStyle.doubleQuoted)
 9TFX  — stream mismatch
 9WXW  — stream mismatch
-B63P  — expected failure but parsed
 BS4K  — expected failure but parsed
 C2DT  — rejected: unexpected token: scalar(value: "adjacent", style: YAML.ScalarStyle.doubleQuoted)
 C2SP  — expected failure but parsed
@@ -51,12 +48,10 @@ DK4H  — expected failure but parsed
 DK95/01  — expected failure but parsed
 DK95/07  — stream mismatch
 DWX9  — stream mismatch
-EB22  — expected failure but parsed
 F6MC  — stream mismatch
 G4RS  — stream mismatch
 G5U8  — expected failure but parsed
 H2RW  — stream mismatch
-H7TQ  — expected failure but parsed
 HMQ5  — rejected: unexpected token: anchor(anchor: "a1")
 HS5T  — stream mismatch
 HWV9  — stream mismatch
@@ -73,7 +68,6 @@ LX3P  — rejected: ScannerError(message: "mapping values are not allowed here",
 M2N8/01  — rejected: unexpected token: blockMappingStart
 M7A3  — stream mismatch
 MUS6/00  — expected failure but parsed
-MUS6/01  — expected failure but parsed
 MUS6/02  — stream mismatch
 MUS6/03  — stream mismatch
 MUS6/04  — stream mismatch
@@ -93,7 +87,6 @@ QB6E  — expected failure but parsed
 QLJ7  — expected failure but parsed
 QT73  — stream mismatch
 R4YG  — stream mismatch
-RHX7  — expected failure but parsed
 RXY3  — expected failure but parsed
 S4GJ  — expected failure but parsed
 SF5V  — expected failure but parsed

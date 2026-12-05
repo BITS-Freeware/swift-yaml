@@ -1,16 +1,17 @@
 import Foundation
 import YAML
 
-let args = Array(CommandLine.arguments.dropFirst())
+let rawArgs = Array(CommandLine.arguments.dropFirst())
+let args = rawArgs.first == "--" ? Array(rawArgs.dropFirst()) : rawArgs
 for input in args {
-    print("=== INPUT: \(input.debugDescription) ===")
+    print("=== INPUT: " + input.debugDescription + " ===")
     do {
         let s = try Scanner(input)
         for t in try s.all() {
-            print("  \(t)")
+            print("  " + String(describing: t))
         }
     } catch {
-        print("  ERROR: \(error)")
+        print("  ERROR: " + String(describing: error))
     }
     print()
 }

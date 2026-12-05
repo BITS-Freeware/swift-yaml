@@ -18,6 +18,9 @@ public final class Parser {
     private var tagDirectives: [String: String] = [:]
     /// Whether we are currently inside a document.
     private var inDoc = false
+    /// Whether any document or content has been seen yet.
+    private var documentSeen = false
+    private var directivesSeen = false
 
     /// Parse a full token stream into events.
     ///
@@ -47,6 +50,10 @@ public final class Parser {
                 }
                 advance()
                 events.append(.streamEnd)
+                if !documentSeen && directivesSeen {
+                    // Directives with no document is malformed.
+                    throw ParserError.unexpectedToken("directive without document")
+                }
                 return events
 
             case .documentStart:
@@ -55,6 +62,7 @@ public final class Parser {
                     events.append(.documentEnd(explicit: false))
                 }
                 inDoc = true
+                documentSeen = true
                 tagDirectives = [:]
                 events.append(.documentStart(explicit: true))
                 // Parse the document content (a single root node) if present.
@@ -64,18 +72,20 @@ public final class Parser {
 
             case .documentEnd:
                 advance()
-                if !inDoc {
-                    events.append(.documentStart(explicit: false))
-                    inDoc = true
-                    tagDirectives = [:]
+                guard inDoc else {
+                    throw ParserError.unexpectedToken("document end without a document")
                 }
                 events.append(.documentEnd(explicit: true))
                 inDoc = false
 
             case .versionDirective, .tagDirective:
-                // Directives apply to the following document. A tagDirective
-                // is recorded; a versionDirective is ignored for event
-                // purposes (the test suite does not emit version events).
+                // Directives must precede the first document (or any
+                // content). Directives seen after a document has begun are
+                // malformed.
+                guard !inDoc && !documentSeen else {
+                    throw ParserError.unexpectedToken("directive after document start")
+                }
+                directivesSeen = true
                 if case .tagDirective(let handle, let prefix) = token {
                     tagDirectives[handle] = prefix
                 }
@@ -89,6 +99,7 @@ public final class Parser {
                 if !inDoc {
                     events.append(.documentStart(explicit: false))
                     inDoc = true
+                    documentSeen = true
                     tagDirectives = [:]
                 }
                 guard isNodeStart(token) else {

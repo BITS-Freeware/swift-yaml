@@ -26,7 +26,7 @@
 
 ## Needs the Maintainer
 
-- Nothing yet.
+- 2026-12-05: shrink `expected-failures.txt` by 8 lines (5TYM, 6WLZ, 9WXW, C4HZ, CC74, P76L, U3C3, Z9M4) — these now pass after the Parser `tagDirectives` reset-at-document-end fix. Removal was rejected by the approval gate and is held; harness fails if committed without it.
 
 ## Log
 

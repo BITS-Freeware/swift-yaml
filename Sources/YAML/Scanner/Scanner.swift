@@ -449,7 +449,11 @@ public final class Scanner {
     /// flow context, any character.
     private func isValueIndicator() -> Bool {
         guard let n = reader.peek(1) else { return true }
-        return reader.isBlankOrBreak(n)
+        if reader.isBlankOrBreak(n) { return true }
+        // In flow context, a `:` immediately followed by a flow indicator is
+        // also a value indicator (e.g. `a:,` or `a:]`).
+        if flowLevel > 0 && ",[]{}".contains(n) { return true }
+        return false
     }
 
     private func fetchDocumentIndicator(_ kind: Token) throws {

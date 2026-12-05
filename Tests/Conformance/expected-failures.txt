@@ -3,7 +3,6 @@
 # (the harness fails the build if a listed case passes or an unlisted
 # case fails).
 2SXE  — rejected: ScannerError(message: "mapping values are not allowed here", line: 1, column: 8, byteOffset: 7)
-4ABK  — rejected: unexpected token: scalar(value: "http://foo.com", style: YAML.ScalarStyle.plain)
 4MUZ/00  — rejected: unexpected token: scalar(value: "foo", style: YAML.ScalarStyle.doubleQuoted)
 4MUZ/01  — rejected: unexpected token: scalar(value: "foo", style: YAML.ScalarStyle.doubleQuoted)
 4MUZ/02  — rejected: unexpected token: scalar(value: "foo", style: YAML.ScalarStyle.plain)
@@ -58,7 +57,6 @@ EB22  — expected failure but parsed
 F2C7  — rejected: unexpected token: anchor(anchor: "c")
 F6MC  — stream mismatch
 FH7J  — rejected: unexpected token: streamEnd
-FRK4  — stream mismatch
 G4RS  — stream mismatch
 G5U8  — expected failure but parsed
 H2RW  — stream mismatch

@@ -43,6 +43,10 @@ extension Scanner {
                        reader.isBlankOrBreak(n) {
                         break
                     }
+                    if flowLevel > 0, let n = reader.peek(length + 1),
+                       ",[]{}".contains(n) {
+                        break
+                    }
                 }
                 if flowLevel > 0 && (ch == "," || ch == "[" || ch == "]" || ch == "{" || ch == "}") {
                     break

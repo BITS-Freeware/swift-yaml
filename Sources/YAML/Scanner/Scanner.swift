@@ -355,6 +355,8 @@ public final class Scanner {
                 reader.advance()
                 tokens.append(.key)
             } else {
+                try savePossibleSimpleKey()
+                simpleKeysAllowed = false
                 try fetchPlainScalar()
             }
         case ":":
@@ -393,6 +395,8 @@ public final class Scanner {
                 reader.advance()
                 tokens.append(.value)
             } else {
+                try savePossibleSimpleKey()
+                simpleKeysAllowed = false
                 try fetchPlainScalar()
             }
         case "*":
@@ -441,10 +445,8 @@ public final class Scanner {
         return reader.isBlankOrBreak(n)
     }
 
-    /// Whether a `:` is a value indicator: followed by a blank/break (or, in
-    /// flow context, any character). For the scanner we treat `:` followed by
-    /// a blank/break as a value indicator; a `:` inside a plain scalar is
-    /// part of the scalar.
+    /// Whether a `:` is a value indicator: followed by a blank/break or, in
+    /// flow context, any character.
     private func isValueIndicator() -> Bool {
         guard let n = reader.peek(1) else { return true }
         return reader.isBlankOrBreak(n)

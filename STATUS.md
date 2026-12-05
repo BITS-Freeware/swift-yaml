@@ -1,7 +1,7 @@
 # Status
 
 - **Current milestone:** M2 (parser: tokens → events)
-- **Last done:** (2026-12-05) Scanner rejects flow collections whose continuation lines dedent past the opening line's content column (column-1-style flow indent rule); removes the redundant hard column==1 check. Conformance 263 → 264 of 402 (9C9N removed from expected-failures.txt; 264 passing).
+- **Last done:** (2026-12-05) Scanner: plain scalars starting with `?` / `:` register a possible simple key (and disable simple-key parsing) in block context; fixed 2EBW. Removed 2EBW, 652Z, UKK6/01 from expected-failures.txt. Conformance 264 → 267 of 402.
 - **(2026-12-05)** (prior) Plain `?` accepted in flow context (scanner's \`[\`/\`]\`/\`{\`/\`}\`/\`,\` stay stops; `?` no longer blocks a plain scalar). Conformance 261 → 263 of 402 (HM87/01, JR7V removed). Pushed `283a6fa`.
 - **Next step:** M2 — work the remaining failures by category (see report): "expected failure but parsed", "rejected: unexpected token", "stream mismatch". Next target: scan remaining 9-char-class flow/indentation failures.
 - **Blocked on:** nothing.

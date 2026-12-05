@@ -2,7 +2,6 @@
 # This list only ever shrinks: when a case starts passing, remove it
 # (the harness fails the build if a listed case passes or an unlisted
 # case fails).
-2EBW  — rejected: unexpected token: scalar(value: "?foo", style: YAML.ScalarStyle.plain)
 2SXE  — rejected: ScannerError(message: "mapping values are not allowed here", line: 1, column: 8, byteOffset: 7)
 4ABK  — rejected: unexpected token: scalar(value: "http://foo.com", style: YAML.ScalarStyle.plain)
 4MUZ/00  — rejected: unexpected token: scalar(value: "foo", style: YAML.ScalarStyle.doubleQuoted)
@@ -15,7 +14,6 @@
 5T43  — rejected: unexpected token: scalar(value: "key", style: YAML.ScalarStyle.doubleQuoted)
 5TRB  — expected failure but parsed
 5TYM  — stream mismatch
-652Z  — rejected: ScannerError(message: "unexpected end of plain scalar", line: 1, column: 3, byteOffset: 2)
 6CK3  — stream mismatch
 6FWR  — stream mismatch
 6PBE  — rejected: unexpected token: streamEnd
@@ -118,7 +116,6 @@ T833  — expected failure but parsed
 TL85  — stream mismatch
 U3C3  — stream mismatch
 U99R  — expected failure but parsed
-UKK6/01  — stream mismatch
 UT92  — rejected: unexpected token: scalar(value: "matches %", style: YAML.ScalarStyle.plain)
 UV7Q  — rejected: unexpected token: scalar(value: "x", style: YAML.ScalarStyle.plain)
 VJP3/01  — rejected: unexpected token: scalar(value: "k", style: YAML.ScalarStyle.plain)

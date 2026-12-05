@@ -1,8 +1,8 @@
 # Status
 
 - **Current milestone:** M2 (parser: tokens → events)
-- **Last done:** (2026-12-05) 2CMS: reject multi-line plain scalar before a value indicator (flag set only when the scalar actually folded onto a new line). Conformance 260 → 261 of 402 (2CMS removed). CI pending. Pushed `4ada91e`.
-- **Next step:** M2 — work the remaining failures by category (see report): "expected failure but parsed", "rejected: unexpected token", "stream mismatch". Next target: 2CMS.
+- **Last done:** (2026-12-05) Plain `?` accepted in flow context (scanner's \`[\`/\`]\`/\`{\`/\`}\`/\`,\` stay stops; `?` no longer blocks a plain scalar). Conformance 261 → 263 of 402 (HM87/01, JR7V removed). Pushed `283a6fa`.
+- **Next step:** M2 — work the remaining failures by category (see report): "expected failure but parsed", "rejected: unexpected token", "stream mismatch". Next target: 9C9N (parser must reject multi-line flow-sequence entries).
 - **Blocked on:** nothing.
 
 ## Starting pass count (M0 baseline)

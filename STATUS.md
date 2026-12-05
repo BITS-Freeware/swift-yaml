@@ -1,8 +1,8 @@
 # Status
 
 - **Current milestone:** M2 (parser: tokens → events)
-- **Last done:** (2026-12-05) Scanner: value-indicator colon before flow indicators in flow context; fixed 4ABK and FRK4 (removed from expected-failures.txt; stale spec-7.3 expectation corrected). Conformance 267 → 271 of 402; pushed `045acd9`.
-- **Next step:** M2 — work the remaining failures by category: "expected failure but parsed" (45 cases), "rejected: unexpected token" (22 cases), "stream mismatch" (63 cases). Next target: scan remaining 9-char-class flow/indentation failures.
+- **Last done:** (2026-12-05) Parser: pre-consumed anchor/tag passed into parseNode via preAnchor/preTag params; empty anchor/tag entries in block sequences emit an empty plain scalar (FH7J/PW8X/57H4/W42U/6PBE/S3PD/SKE5/F2C7 fixed). Conformance 275 → 278 of 402; pushed `3f9b2dd`.
+- **Next step:** M2 — work remaining failures: 46 "expected failure but parsed" (45 must-fail cases the parser wrongly accepts), ~22 "rejected: unexpected token", ~63 "stream mismatch". Next target: the 46 must-fail cases first (scanner/parser must reject malformed docs).
 - **Blocked on:** nothing.
 
 ## Starting pass count (M0 baseline)
@@ -33,6 +33,7 @@
   fixed 8KB6, 9BXH, SBG9. Conformance 254 → 257/402; synced
   `expected-failures.txt` (149 entries); all unit tests green; `check.sh`
   green. Pushed `1992293`.
+- 2026-12-05: M2 — parser anchor/tag pre-consumption fix; conformance 278/402; pushed `3f9b2dd`.
 - 2026-12-04: M2 — scanner drops plain-scalar trailing line breaks (before a
   dedented line, comment, or EOF); fixed 5 conformance cases (4CQQ, J7VC,
   JHB9, M5DY, P94K) and corrected the spec-6.11 unit test (input identical to

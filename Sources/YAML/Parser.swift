@@ -390,10 +390,16 @@ public final class Parser {
     /// absent entry (a bare `,`) is a null scalar. A `key` token signals a
     /// single-pair mapping (e.g. `single: pair` inside a flow sequence).
     private func parseFlowSequenceBody(into events: inout [Event]) throws {
+        var sawAnyEntry = false
         while let token = peek() {
             if case .flowSequenceEnd = token {
                 advance()
                 return
+            }
+            if !sawAnyEntry, case .flowEntry = token {
+                // A flowSequenceStart must be followed by a node, not a
+                // bare flowEntry (e.g. `[ , a ]`).
+                throw ParserError.unexpectedToken("expected a node after flowSequenceStart")
             }
             if case .key = token {
                 // A single-pair mapping inside a flow sequence.
@@ -465,6 +471,7 @@ public final class Parser {
             if case .flowEntry = peek() {
                 advance()
             }
+            sawAnyEntry = true
         }
         throw ParserError.unexpectedEndOfStream
     }

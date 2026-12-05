@@ -33,7 +33,6 @@
 9JBA  — expected failure but parsed
 9KAX  — rejected: unexpected token: anchor(anchor: "a2")
 9KBC  — expected failure but parsed
-9MAG  — expected failure but parsed
 9MMA  — expected failure but parsed
 9MMW  — stream mismatch
 9MQT/01  — expected failure but parsed

@@ -16,11 +16,14 @@ extension Scanner {
         let startLine = reader.line
         let startCol = reader.column
         let startOffset = reader.byteOffset
+        lastPlainScalarWasMultiLine = false
         // The minimum column for a continuation line. In block context this
         // is one past the current block indent; in flow context there is no
         // indentation requirement.
         let minCol = flowLevel > 0 ? 0 : indent + 1
         var chunks: [String] = []
+        var hadMultiLineFold = false
+        var scalarEndedOnLine = 0
         while true {
             guard let c = reader.peek() else { break }
             // A `#` at the start of a content run ends the scalar.
@@ -55,8 +58,9 @@ extension Scanner {
                 run.append(reader.advance()!)
             }
             chunks.append(run)
+            scalarEndedOnLine = reader.line
             // Scan trailing spaces and line breaks (folding).
-            let folded = scanPlainSpaces(minCol: minCol)
+            let (folded, crossedLine) = scanPlainSpaces(minCol: minCol)
             // Stop if there are no more spaces/breaks, a comment follows,
             // or (in block context) the next line is not indented enough.
             // The folded breaks are only part of the scalar when it
@@ -72,6 +76,7 @@ extension Scanner {
                 break
             }
             chunks.append(contentsOf: folded)
+            hadMultiLineFold = hadMultiLineFold || crossedLine
         }
         var value = chunks.joined()
         // Trim trailing blanks (they are not part of the scalar).
@@ -82,6 +87,10 @@ extension Scanner {
             throw scannerError("unexpected end of plain scalar",
                                 line: startLine, column: startCol, offset: startOffset)
         }
+        lastPlainScalarWasMultiLine = hadMultiLineFold && scalarEndedOnLine == reader.line
+        if hadMultiLineFold {
+            try? removePossibleSimpleKey()
+        }
         tokens.append(.scalar(value: value, style: .plain))
     }
 
@@ -89,7 +98,8 @@ extension Scanner {
     /// run, returning the folded chunks. A single break folds to a space;
     /// a run of N breaks yields N−1 newlines (a space when N=1). Stops at a
     /// document indicator (`---`/`...`).
-    private func scanPlainSpaces(minCol: Int) -> [String] {
+    /// The boolean reports whether the fold crossed a line boundary.
+    private func scanPlainSpaces(minCol: Int) -> ([String], Bool) {
         var chunks: [String] = []
         // Consume a run of spaces.
         var spaces = ""
@@ -97,7 +107,7 @@ extension Scanner {
             spaces.append(reader.advance()!)
         }
         guard let ch = reader.peek(), reader.isBreak(ch) else {
-            return [spaces].filter { !$0.isEmpty }
+            return ([spaces].filter { !$0.isEmpty }, false)
         }
         // Consume the first line break.
         let firstBreak = reader.advance()!
@@ -105,7 +115,7 @@ extension Scanner {
         simpleKeysAllowed = true
         // Check for a document indicator.
         if isDocumentIndicatorAhead() {
-            return []
+            return ([], false)
         }
         // Consume additional spaces and line breaks.
         var breaks: [Character] = []
@@ -115,7 +125,7 @@ extension Scanner {
             } else if reader.isBreak(c) {
                 breaks.append(reader.advance()!)
                 if isDocumentIndicatorAhead() {
-                    return []
+                    return ([], false)
                 }
             } else {
                 break
@@ -128,7 +138,7 @@ extension Scanner {
             chunks.append(" ")
         }
         chunks.append(contentsOf: breaks.map { String($0) })
-        return chunks
+        return (chunks, true)
     }
 
     /// Whether the next three characters form a document indicator

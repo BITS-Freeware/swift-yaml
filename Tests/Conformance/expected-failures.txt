@@ -2,7 +2,6 @@
 # This list only ever shrinks: when a case starts passing, remove it
 # (the harness fails the build if a listed case passes or an unlisted
 # case fails).
-2CMS  — expected failure but parsed
 2EBW  — rejected: unexpected token: scalar(value: "?foo", style: YAML.ScalarStyle.plain)
 2SXE  — rejected: ScannerError(message: "mapping values are not allowed here", line: 1, column: 8, byteOffset: 7)
 4ABK  — rejected: unexpected token: scalar(value: "http://foo.com", style: YAML.ScalarStyle.plain)

@@ -27,6 +27,8 @@ public final class Scanner {
     /// value indicator, which is valid even though `simpleKeysAllowed` is
     /// false after the flow end.
     var lastConsumedWasFlowEnd = false
+    /// True when the most recently fetched plain scalar spanned more than one line.
+    var lastPlainScalarWasMultiLine = false
 
     /// The current flow nesting depth (0 = block context).
     var flowLevel = 0
@@ -330,6 +332,12 @@ public final class Scanner {
             }
         case ":":
             if isValueIndicator() {
+                if lastPlainScalarWasMultiLine && flowLevel == 0 {
+                    throw scannerError(
+                        "mapping values are not allowed here",
+                        line: reader.line, column: reader.column,
+                        offset: reader.byteOffset)
+                }
                 if let key = possibleSimpleKeys[flowLevel] {
                     possibleSimpleKeys[flowLevel] = nil
                     let idx = key.tokenNumber - tokensParsed

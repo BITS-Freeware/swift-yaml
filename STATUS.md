@@ -1,14 +1,12 @@
 # Status
 
 - **Current milestone:** M2 (parser: tokens → events)
-- **Last done:** flow-mapping keys that are bare scalars or collections are
-  now accepted (stale simple-key rejection still applies). Conformance
-  254 → **257 of 402** (8KB6, 9BXH, SBG9 now pass; all removed from
-  `expected-failures.txt`). All unit tests green; `scripts/check.sh`
-  green. Pushed `1992293`.
-- **Next step:** M2 — work the 149 remaining conformance failures by category
-  (see report): "expected failure but parsed", "rejected: unexpected token",
-  and "stream mismatch".
+- **Last done:** tab-indented tokens in block context are now rejected
+  (4EJS removed from `expected-failures.txt`). All unit tests green;
+  `scripts/check.sh` green. Conformance **257 → 258 of 402**. Pushed `46d2919`.
+- **Next step:** M2 — work the remaining ~144 conformance failures by
+  category (see report): "expected failure but parsed", "rejected:
+  unexpected token", and "stream mismatch".
 - **Blocked on:** nothing.
 
 ## Starting pass count (M0 baseline)

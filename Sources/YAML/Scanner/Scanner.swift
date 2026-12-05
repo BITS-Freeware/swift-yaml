@@ -32,6 +32,11 @@ public final class Scanner {
 
     /// The current flow nesting depth (0 = block context).
     var flowLevel = 0
+    /// Minimum 1-based content column required on each content line for
+    /// the current innermost flow level.
+    var flowMinColumns: [Int] = []
+    /// The content column (1-based) of the current line, or nil at a newline.
+    var lineContentColumn: Int? = nil
 
     public init(_ bytes: [UInt8]) throws {
         self.reader = try Reader.decode(bytes)
@@ -228,11 +233,25 @@ public final class Scanner {
                 }
             } else if c == "\n" || c == "\r" {
                 reader.advance()
+                lineContentColumn = nil
                 // A new line in block context allows a new simple key.
                 if flowLevel == 0 {
                     simpleKeysAllowed = true
                 }
             } else {
+                if lineContentColumn == nil { lineContentColumn = reader.column }
+                // In flow context: a content char (not bracket or comma)
+                // must be at least as indented as the required column for
+                // the innermost open flow.
+                if flowLevel > 0, !flowMinColumns.isEmpty,
+                   c != "]" && c != "}" && c != "," {
+                    if reader.column < flowMinColumns.last! {
+                        throw scannerError(
+                            "bad indentation of flow collection",
+                            line: reader.line, column: reader.column,
+                            offset: reader.byteOffset)
+                    }
+                }
                 return
             }
         }
@@ -262,25 +281,33 @@ public final class Scanner {
         }
         switch c {
         case "[":
+            let contentCol = lineContentColumn ?? reader.column
+            let bracketCol = reader.column
             reader.advance()
             flowLevel += 1
+            flowMinColumns.append(bracketCol > contentCol ? contentCol + 1 : 1)
             simpleKeysAllowed = true
             tokens.append(.flowSequenceStart)
         case "{":
+            let contentCol = lineContentColumn ?? reader.column
+            let bracketCol = reader.column
             reader.advance()
             flowLevel += 1
+            flowMinColumns.append(bracketCol > contentCol ? contentCol + 1 : 1)
             simpleKeysAllowed = true
             tokens.append(.flowMappingStart)
         case "]":
             try removePossibleSimpleKey()
             reader.advance()
             flowLevel -= 1
+            if !flowMinColumns.isEmpty { flowMinColumns.removeLast() }
             simpleKeysAllowed = false
             tokens.append(.flowSequenceEnd)
         case "}":
             try removePossibleSimpleKey()
             reader.advance()
             flowLevel -= 1
+            if !flowMinColumns.isEmpty { flowMinColumns.removeLast() }
             simpleKeysAllowed = false
             tokens.append(.flowMappingEnd)
         case ",":

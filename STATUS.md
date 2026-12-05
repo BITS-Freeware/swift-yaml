@@ -1,13 +1,8 @@
 # Status
 
 - **Current milestone:** M2 (parser: tokens → events)
-- **Last done:** tab-indented tokens in block context are now rejected
-  (4EJS removed) and a bare `flowEntry` as first flow-sequence entry is
-  rejected (9MAG removed). Conformance **258 → 259 of 402**. All green.
-  Pushed `2ac225f` (CI green).
-- **Next step:** M2 — work the remaining ~144 conformance failures by
-  category (see report): "expected failure but parsed", "rejected:
-  unexpected token", and "stream mismatch".
+- **Last done:** (2026-12-05) Content after `...` on the same line is now rejected (3HFZ removed). Conformance 259 → 260 of 402. CI green. Pushed `191974c`.
+- **Next step:** M2 — work the remaining failures by category (see report): "expected failure but parsed", "rejected: unexpected token", "stream mismatch". Next target: 2CMS.
 - **Blocked on:** nothing.
 
 ## Starting pass count (M0 baseline)

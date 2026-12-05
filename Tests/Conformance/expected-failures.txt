@@ -8,7 +8,6 @@
 4MUZ/02  — rejected: unexpected token: scalar(value: "foo", style: YAML.ScalarStyle.plain)
 4QFQ  — stream mismatch
 4WA9  — stream mismatch
-5LLU  — expected failure but parsed
 5MUD  — rejected: unexpected token: scalar(value: "foo", style: YAML.ScalarStyle.doubleQuoted)
 5T43  — rejected: unexpected token: scalar(value: "key", style: YAML.ScalarStyle.doubleQuoted)
 5TRB  — expected failure but parsed
@@ -97,7 +96,6 @@ R4YG  — stream mismatch
 RHX7  — expected failure but parsed
 RXY3  — expected failure but parsed
 S4GJ  — expected failure but parsed
-S98Z  — expected failure but parsed
 SF5V  — expected failure but parsed
 SR86  — expected failure but parsed
 SU5Z  — expected failure but parsed
@@ -113,7 +111,6 @@ UV7Q  — rejected: unexpected token: scalar(value: "x", style: YAML.ScalarStyle
 VJP3/01  — rejected: unexpected token: scalar(value: "k", style: YAML.ScalarStyle.plain)
 W4TN  — stream mismatch
 W5VH  — rejected: ScannerError(message: "empty anchor", line: 1, column: 4, byteOffset: 3)
-W9L4  — expected failure but parsed
 WZ62  — rejected: unexpected token: tag(handle: Optional("!!"), suffix: "str")
 X4QW  — expected failure but parsed
 Y2GN  — stream mismatch

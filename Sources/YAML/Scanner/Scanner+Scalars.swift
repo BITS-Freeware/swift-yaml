@@ -398,6 +398,7 @@ extension Scanner {
         var baseIndent: Int? = explicitIndent
         var indentDetected = explicitIndent != nil
         var lines: [String] = []
+        var skippedBlankIndent = 0
         while true {
             // Compute this line's indentation by peeking ahead, without
             // consuming, so we can stop cleanly at the terminating line.
@@ -428,11 +429,17 @@ extension Scanner {
             if firstNonSpace == "\n" || firstNonSpace == "\r" {
                 // Blank line.
                 if baseIndent == nil {
-                    // Skip blank lines before the first non-blank line.
+                    // Blank lines before the first non-blank line are
+                    // recorded so we can validate their indentation once the
+                    // first non-blank line is detected.
+                    if n > skippedBlankIndent { skippedBlankIndent = n }
                     for _ in 0..<n { reader.advance() }
                     reader.advance()
                     continue
                 }
+                // A blank line indented beyond the block's indentation is
+                // not part of the block.
+                // Blank lines are always captured as content.
                 // Capture the blank line as content.
                 for _ in 0..<n { reader.advance() }
                 reader.advance()
@@ -446,6 +453,12 @@ extension Scanner {
                     baseIndent = max(explicit, lineIndent)
                 } else {
                     baseIndent = lineIndent
+                }
+                if skippedBlankIndent > baseIndent! {
+                    throw scannerError(
+                        "blank line indented beyond the block's indentation",
+                        line: reader.line, column: 1,
+                        offset: reader.byteOffset)
                 }
                 indentDetected = true
             }

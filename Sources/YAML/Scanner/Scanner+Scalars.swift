@@ -392,6 +392,7 @@ extension Scanner {
         // the content (the YAML spec rule). Blank lines before that line are
         // skipped; once detected, blank lines are captured as content.
         var baseIndent: Int? = explicitIndent
+        var indentDetected = explicitIndent != nil
         var lines: [String] = []
         while true {
             // Compute this line's indentation by peeking ahead, without
@@ -418,9 +419,15 @@ extension Scanner {
                 lines.append("")
                 continue
             }
-            // Non-blank line: it determines the indentation if not yet set.
-            if baseIndent == nil {
-                baseIndent = lineIndent
+            // First non-blank line determines the indentation: the actual
+            // indent is the larger of the explicit indicator and this line.
+            if !indentDetected {
+                if let explicit = explicitIndent {
+                    baseIndent = max(explicit, lineIndent)
+                } else {
+                    baseIndent = lineIndent
+                }
+                indentDetected = true
             }
             // A non-blank line indented less than the block ends the block.
             if lineIndent < baseIndent! {

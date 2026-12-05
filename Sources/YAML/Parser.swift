@@ -79,10 +79,11 @@ public final class Parser {
                 inDoc = false
 
             case .versionDirective, .tagDirective:
-                // Directives must precede the first document (or any
-                // content). Directives seen after a document has begun are
-                // malformed.
-                guard !inDoc && !documentSeen else {
+                // Directives are legal only when no document is open; an
+                // explicit document end (`...`) or the implicit end of a
+                // document both allow them. A directive while a document is
+                // still open is malformed.
+                guard !inDoc else {
                     throw ParserError.unexpectedToken("directive after document start")
                 }
                 directivesSeen = true

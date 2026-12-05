@@ -1,7 +1,7 @@
 # Status
 
 - **Current milestone:** M2 (parser: tokens → events)
-- **Last done:** (2026-12-05) Content after `...` on the same line is now rejected (3HFZ removed). Conformance 259 → 260 of 402. CI green. Pushed `191974c`.
+- **Last done:** (2026-12-05) 2CMS: reject multi-line plain scalar before a value indicator (flag set only when the scalar actually folded onto a new line). Conformance 260 → 261 of 402 (2CMS removed). CI pending. Pushed `4ada91e`.
 - **Next step:** M2 — work the remaining failures by category (see report): "expected failure but parsed", "rejected: unexpected token", "stream mismatch". Next target: 2CMS.
 - **Blocked on:** nothing.
 

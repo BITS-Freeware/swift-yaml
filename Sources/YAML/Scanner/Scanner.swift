@@ -423,6 +423,22 @@ public final class Scanner {
         // to 1 here).
         simpleKeysAllowed = true
         reader.advance(); reader.advance(); reader.advance()
+        // Content on the same line as the indicator is only legal for
+        // `---` (the document's first key). After `...`, anything on the
+        // same line is an error.
+        if kind == .documentEnd {
+            // Whitespace and comments may follow `...` on the same line;
+            // anything else is an error.
+            while let c = reader.peek(), c == " " || c == "\t" { reader.advance() }
+            if let c = reader.peek(), c == "#" {
+                while let ch = reader.peek(), ch != "\n", ch != "\r" { reader.advance() }
+            }
+            if let c = reader.peek(), !reader.isBreak(c) {
+                throw ScannerError(
+                    message: "unexpected content after document end marker",
+                    line: reader.line, column: reader.column, byteOffset: reader.byteOffset)
+            }
+        }
         tokens.append(kind)
     }
 }

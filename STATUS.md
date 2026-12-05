@@ -2,8 +2,9 @@
 
 - **Current milestone:** M2 (parser: tokens → events)
 - **Last done:** tab-indented tokens in block context are now rejected
-  (4EJS removed from `expected-failures.txt`). All unit tests green;
-  `scripts/check.sh` green. Conformance **257 → 258 of 402**. Pushed `46d2919`.
+  (4EJS removed) and a bare `flowEntry` as first flow-sequence entry is
+  rejected (9MAG removed). Conformance **258 → 259 of 402**. All green.
+  Pushed `2ac225f` (CI green).
 - **Next step:** M2 — work the remaining ~144 conformance failures by
   category (see report): "expected failure but parsed", "rejected:
   unexpected token", and "stream mismatch".

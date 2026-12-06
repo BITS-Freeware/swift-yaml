@@ -1,7 +1,8 @@
 # Status
 
 - **Current milestone:** M2 (parser: tokens → events)
-- **Last done:** (2026-12-06) Reverted trailing flow-entry separator rejection (regression on 5KJE/UDR7); restored `expected-failures.txt` to include 9JBA/CTN5/CVW2; conformance 302/402; check.sh green; committed `e788c3d`.
+- **Last done:** (2026-12-06) Scanner rejects comments on the same line as flow end / flow entry separators; conformance 302 → 306/402; expected-failures.txt shrunk by 2; committed `40dda36`.
+- **Earlier:** (2026-12-06) Reverted trailing flow-entry separator rejection (regression on 5KJE/UDR7); restored `expected-failures.txt` to include 9JBA/CTN5/CVW2; conformance 302/402; check.sh green; committed `e788c3d`.
 - **Earlier:** (2026-12-06) Parser: reject a document with more than one root node (BS4K/C2SP/KS4U). Conformance 299 → 302 of 402; expected-failures.txt shrunk by 3; check.sh green; committed `82a7a12`.
 - **Older:** (2026-12-06) Scanner: quoted scalars terminated by a document indicator now reject (5TRB, 9MQT/01, RXY3). Conformance 296 → 299 of 402; expected-failures.txt shrunk by 3; check.sh green; committed `8fed087`.
 - **Older:** (2026-12-05) Parser: pre-consumed anchor/tag passed into parseNode via preAnchor/preTag params; empty anchor/tag entries in block sequences emit an empty plain scalar (FH7J/PW8X/57H4/W42U/6PBE/S3PD/SKE5/F2C7 fixed). Conformance 275 → 278 of 402; pushed `3f9b2dd`.
@@ -31,6 +32,7 @@
 - Nothing yet.
 
 ## Log
+- 2026-12-06: M2 — scanner rejects comments after flow end/comma; conformance 302 → 306/402; pushed `40dda36`.
 
 - 2026-12-04: M2 — flow-mapping keys bare scalars/collections accepted;
   fixed 8KB6, 9BXH, SBG9. Conformance 254 → 257/402; synced

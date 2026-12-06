@@ -1,7 +1,8 @@
 # Status
 
 - **Current milestone:** M2 (parser: tokens → events)
-- **Last done:** (2026-12-06) Parser: reject a document with more than one root node (BS4K/C2SP/KS4U). Conformance 299 → 302 of 402; expected-failures.txt shrunk by 3; check.sh green; committed `82a7a12`.
+- **Last done:** (2026-12-06) Reverted trailing flow-entry separator rejection (regression on 5KJE/UDR7); restored `expected-failures.txt` to include 9JBA/CTN5/CVW2; conformance 302/402; check.sh green; committed `e788c3d`.
+- **Earlier:** (2026-12-06) Parser: reject a document with more than one root node (BS4K/C2SP/KS4U). Conformance 299 → 302 of 402; expected-failures.txt shrunk by 3; check.sh green; committed `82a7a12`.
 - **Older:** (2026-12-06) Scanner: quoted scalars terminated by a document indicator now reject (5TRB, 9MQT/01, RXY3). Conformance 296 → 299 of 402; expected-failures.txt shrunk by 3; check.sh green; committed `8fed087`.
 - **Older:** (2026-12-05) Parser: pre-consumed anchor/tag passed into parseNode via preAnchor/preTag params; empty anchor/tag entries in block sequences emit an empty plain scalar (FH7J/PW8X/57H4/W42U/6PBE/S3PD/SKE5/F2C7 fixed). Conformance 275 → 278 of 402; pushed `3f9b2dd`.
 - **Next step:** M2 — work remaining failures: 43 "expected failure but parsed" (45 must-fail cases the parser wrongly accepts), ~22 "rejected: unexpected token", ~63 "stream mismatch". Next target: the 46 must-fail cases first (scanner/parser must reject malformed docs).
@@ -45,3 +46,4 @@
   entries); all unit tests green; `check.sh` green. Pushed `97e0a83`.
 - Older entries: see `docs/LOG.md`.
 - 2026-12-06: M2 — parser rejected multi-root documents; conformance 299 → 302/402; expected-failures.txt shrunk by 3; check.sh green; pushed `82a7a12`.
+- 2026-12-06: M2 — reverted trailing flow-entry separator rejection; conformance back to 302/402; expected-failures.txt restored to 97 entries; check.sh green; committed `e788c3d`.

@@ -73,7 +73,6 @@ QLJ7  — expected failure but parsed
 QT73  — stream mismatch
 R4YG  — stream mismatch
 S4GJ  — expected failure but parsed
-SF5V  — expected failure but parsed
 SR86  — expected failure but parsed
 SU5Z  — expected failure but parsed
 SU74  — expected failure but parsed
@@ -81,7 +80,6 @@ T26H  — stream mismatch
 T4YY  — stream mismatch
 T833  — expected failure but parsed
 TL85  — stream mismatch
-U99R  — expected failure but parsed
 UT92  — rejected: unexpected token: scalar(value: "matches %", style: YAML.ScalarStyle.plain)
 UV7Q  — rejected: unexpected token: scalar(value: "x", style: YAML.ScalarStyle.plain)
 VJP3/01  — rejected: unexpected token: scalar(value: "k", style: YAML.ScalarStyle.plain)
@@ -100,3 +98,4 @@ YJV2  — expected failure but parsed
 ZXT5  — expected failure but parsed
 CTN5  — expected failure but parsed
 G5U8  — expected failure but parsed
+U99R  — expected failure but parsed

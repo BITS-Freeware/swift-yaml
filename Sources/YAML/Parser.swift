@@ -21,6 +21,7 @@ public final class Parser {
     /// Whether any document or content has been seen yet.
     private var documentSeen = false
     private var directivesSeen = false
+    private var versionSeen = false
     /// Whether the current document's root node has been parsed. A document
     /// may contain exactly one root node.
     private var rootParsed = false
@@ -93,6 +94,12 @@ public final class Parser {
                     throw ParserError.unexpectedToken("directive after document start")
                 }
                 directivesSeen = true
+                if case .versionDirective = token {
+                    guard !versionSeen else {
+                        throw ParserError.unexpectedToken("duplicate version directive")
+                    }
+                    versionSeen = true
+                }
                 if case .tagDirective(let handle, let prefix) = token {
                     tagDirectives[handle] = prefix
                 }

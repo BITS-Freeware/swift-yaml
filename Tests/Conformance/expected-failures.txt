@@ -86,7 +86,6 @@ VJP3/01  — rejected: unexpected token: scalar(value: "k", style: YAML.ScalarSt
 W4TN  — stream mismatch
 W5VH  — rejected: ScannerError(message: "empty anchor", line: 1, column: 4, byteOffset: 3)
 WZ62  — rejected: unexpected token: tag(handle: Optional("!!"), suffix: "str")
-X4QW  — expected failure but parsed
 Y2GN  — stream mismatch
 Y79Y/004  — expected failure but parsed
 Y79Y/005  — expected failure but parsed

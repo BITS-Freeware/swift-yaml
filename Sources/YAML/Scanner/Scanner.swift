@@ -296,24 +296,31 @@ public final class Scanner {
             flowMinColumns.append(bracketCol > contentCol ? contentCol + 1 : 1)
             simpleKeysAllowed = true
             tokens.append(.flowMappingStart)
-        case "]":
+        case "]", "}":
             try removePossibleSimpleKey()
             reader.advance()
+            // A comment on the same line as the flow end is invalid.
+            if reader.peek() == "#" {
+                throw scannerError(
+                    "invalid comment after end of flow collection",
+                    line: reader.line, column: reader.column,
+                    offset: reader.byteOffset)
+            }
             flowLevel -= 1
             if !flowMinColumns.isEmpty { flowMinColumns.removeLast() }
             simpleKeysAllowed = false
-            tokens.append(.flowSequenceEnd)
-        case "}":
-            try removePossibleSimpleKey()
-            reader.advance()
-            flowLevel -= 1
-            if !flowMinColumns.isEmpty { flowMinColumns.removeLast() }
-            simpleKeysAllowed = false
-            tokens.append(.flowMappingEnd)
+            tokens.append(c == "]" ? .flowSequenceEnd : .flowMappingEnd)
         case ",":
             simpleKeysAllowed = true
             try removePossibleSimpleKey()
             reader.advance()
+            // A comment on the same line as the flow entry separator is invalid.
+            if reader.peek() == "#" {
+                throw scannerError(
+                    "invalid comment after comma",
+                    line: reader.line, column: reader.column,
+                    offset: reader.byteOffset)
+            }
             tokens.append(.flowEntry)
         case "-":
             if isBlockEntry() {

@@ -93,8 +93,5 @@ Y79Y/006  — expected failure but parsed
 Y79Y/007  — expected failure but parsed
 Y79Y/008  — expected failure but parsed
 Y79Y/009  — expected failure but parsed
-YJV2  — expected failure but parsed
 ZXT5  — expected failure but parsed
-CTN5  — expected failure but parsed
-G5U8  — expected failure but parsed
 U99R  — expected failure but parsed

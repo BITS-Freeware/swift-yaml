@@ -511,10 +511,10 @@ public final class Parser {
                     events.append(contentsOf: nodeEvents)
                 }
             } else if case .flowEntry = token {
-                // A bare flowEntry (or a double flowEntry) is a null entry.
-                events.append(.scalar(style: .plain, value: "", anchor: nil, tag: nil))
-                advance()
-                continue
+                // A bare flowEntry (or a double flowEntry) is only legal
+                // as a single trailing comma before the closing bracket;
+                // a double flowEntry is malformed.
+                throw ParserError.unexpectedToken("unexpected flow entry separator")
             } else {
                 throw ParserError.unexpectedToken(String(describing: token))
             }

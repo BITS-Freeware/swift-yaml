@@ -323,7 +323,19 @@ public final class Scanner {
             }
             tokens.append(.flowEntry)
         case "-":
+            if flowLevel > 0, let n = reader.peek(1), ",[]{}".contains(n) {
+                throw scannerError(
+                    "a plain scalar in flow context must not start with '-' followed by a flow indicator",
+                    line: reader.line, column: reader.column,
+                    offset: reader.byteOffset)
+            }
             if isBlockEntry() {
+                if flowLevel > 0 {
+                    throw scannerError(
+                        "block sequence entries are not allowed in flow context",
+                        line: reader.line, column: reader.column,
+                        offset: reader.byteOffset)
+                }
                 if flowLevel == 0 {
                     if !simpleKeysAllowed {
                         throw scannerError(
@@ -375,6 +387,12 @@ public final class Scanner {
                         offset: reader.byteOffset)
                 }
                 if let key = possibleSimpleKeys[flowLevel] {
+                    if flowLevel > 0 && key.line != reader.line {
+                        throw scannerError(
+                            "mapping values are not allowed here",
+                            line: reader.line, column: reader.column,
+                            offset: reader.byteOffset)
+                    }
                     possibleSimpleKeys[flowLevel] = nil
                     let idx = key.tokenNumber - tokensParsed
                     tokens.insert(.key, at: idx)

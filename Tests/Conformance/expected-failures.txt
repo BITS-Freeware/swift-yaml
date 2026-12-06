@@ -11,10 +11,8 @@
 5MUD  — rejected: unexpected token: scalar(value: "foo", style: YAML.ScalarStyle.doubleQuoted)
 5T43  — rejected: unexpected token: scalar(value: "key", style: YAML.ScalarStyle.doubleQuoted)
 5TRB  — expected failure but parsed
-5TYM  — stream mismatch
 6CK3  — stream mismatch
 6FWR  — stream mismatch
-6WLZ  — stream mismatch
 6WPF  — stream mismatch
 6XDY  — stream mismatch
 6ZKB  — stream mismatch
@@ -28,12 +26,9 @@
 9MQT/01  — expected failure but parsed
 9SA2  — rejected: unexpected token: scalar(value: "multi line", style: YAML.ScalarStyle.doubleQuoted)
 9TFX  — stream mismatch
-9WXW  — stream mismatch
 BS4K  — expected failure but parsed
 C2DT  — rejected: unexpected token: scalar(value: "adjacent", style: YAML.ScalarStyle.doubleQuoted)
 C2SP  — expected failure but parsed
-C4HZ  — stream mismatch
-CC74  — stream mismatch
 CML9  — expected failure but parsed
 CTN5  — expected failure but parsed
 CUP7  — rejected: unexpected token: anchor(anchor: "anchor")
@@ -78,7 +73,6 @@ NB6Z  — rejected: unexpected token: scalar(value: "tabs", style: YAML.ScalarSt
 NJ66  — rejected: unexpected token: scalar(value: "multi line", style: YAML.ScalarStyle.plain)
 NP9H  — stream mismatch
 P2AD  — stream mismatch
-P76L  — stream mismatch
 PRH3  — stream mismatch
 PUW8  — stream mismatch
 Q8AD  — stream mismatch
@@ -97,7 +91,6 @@ T26H  — stream mismatch
 T4YY  — stream mismatch
 T833  — expected failure but parsed
 TL85  — stream mismatch
-U3C3  — stream mismatch
 U99R  — expected failure but parsed
 UT92  — rejected: unexpected token: scalar(value: "matches %", style: YAML.ScalarStyle.plain)
 UV7Q  — rejected: unexpected token: scalar(value: "x", style: YAML.ScalarStyle.plain)
@@ -114,5 +107,4 @@ Y79Y/007  — expected failure but parsed
 Y79Y/008  — expected failure but parsed
 Y79Y/009  — expected failure but parsed
 YJV2  — expected failure but parsed
-Z9M4  — stream mismatch
 ZXT5  — expected failure but parsed

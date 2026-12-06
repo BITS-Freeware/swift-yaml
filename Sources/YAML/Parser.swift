@@ -60,10 +60,10 @@ public final class Parser {
                 advance()
                 if inDoc {
                     events.append(.documentEnd(explicit: false))
+                    tagDirectives = [:]
                 }
                 inDoc = true
                 documentSeen = true
-                tagDirectives = [:]
                 events.append(.documentStart(explicit: true))
                 // Parse the document content (a single root node) if present.
                 if let next = peek(), isContentToken(next) {
@@ -76,6 +76,7 @@ public final class Parser {
                     throw ParserError.unexpectedToken("document end without a document")
                 }
                 events.append(.documentEnd(explicit: true))
+                tagDirectives = [:]
                 inDoc = false
 
             case .versionDirective, .tagDirective:
@@ -101,7 +102,6 @@ public final class Parser {
                     events.append(.documentStart(explicit: false))
                     inDoc = true
                     documentSeen = true
-                    tagDirectives = [:]
                 }
                 guard isNodeStart(token) else {
                     throw ParserError.unexpectedToken(String(describing: token))

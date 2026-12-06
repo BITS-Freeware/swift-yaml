@@ -270,6 +270,11 @@ extension Scanner {
             value.append(c)
             reader.advance()
         }
+        if reader.peek() == "#" {
+            throw scannerError("invalid comment after scalar",
+                               line: reader.line, column: reader.column,
+                               offset: reader.byteOffset)
+        }
         tokens.append(.scalar(value: value, style: style))
     }
 

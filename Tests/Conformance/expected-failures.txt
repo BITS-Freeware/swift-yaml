@@ -74,7 +74,6 @@ QT73  — stream mismatch
 R4YG  — stream mismatch
 S4GJ  — expected failure but parsed
 SR86  — expected failure but parsed
-SU5Z  — expected failure but parsed
 SU74  — expected failure but parsed
 T26H  — stream mismatch
 T4YY  — stream mismatch

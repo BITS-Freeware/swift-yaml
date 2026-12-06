@@ -1,7 +1,8 @@
 # Status
 
 - **Current milestone:** M2 (parser: tokens → events)
-- **Last done:** (2026-12-06) Scanner rejects comment without whitespace after block scalar indicator; conformance 306/402; expected-failures.txt synced (X4QW fixed); committed `3a9900b`.
+- **Last done:** (2026-12-06) Scanner/parser: 3 more must-fail cases now pass; conformance 309/402; expected-failures.txt synced (94 entries); committed `c035fc4`.
+- **Last done (prior):** (2026-12-06) Scanner rejects comment without whitespace after block scalar indicator; conformance 306/402; expected-failures.txt synced (X4QW fixed); committed `3a9900b`.
 - **Earlier:** (2026-12-06) Reverted trailing flow-entry separator rejection (regression on 5KJE/UDR7); restored `expected-failures.txt` to include 9JBA/CTN5/CVW2; conformance 302/402; check.sh green; committed `e788c3d`.
 - **Earlier:** (2026-12-06) Parser: reject a document with more than one root node (BS4K/C2SP/KS4U). Conformance 299 → 302 of 402; expected-failures.txt shrunk by 3; check.sh green; committed `82a7a12`.
 - **Older:** (2026-12-06) Scanner: quoted scalars terminated by a document indicator now reject (5TRB, 9MQT/01, RXY3). Conformance 296 → 299 of 402; expected-failures.txt shrunk by 3; check.sh green; committed `8fed087`.
@@ -32,6 +33,7 @@
 - Nothing yet.
 
 ## Log
+- 2026-12-06: M2 — 3 must-fail cases now pass (CTN5/G5U8/YJV2); conformance 309/402; pushed `c035fc4`.
 - 2026-12-06: M2 — scanner rejects comment without whitespace after block scalar indicator; conformance 306/402; pushed `3a9900b`.
 - 2026-12-06: M2 — duplicate version directive rejected; conformance 306/402; pushed `b91e96b`.
 

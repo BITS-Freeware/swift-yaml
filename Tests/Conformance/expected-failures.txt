@@ -18,7 +18,6 @@
 7A4E  — stream mismatch
 7T8X  — stream mismatch
 9DXL  — stream mismatch
-9JBA  — expected failure but parsed
 9KAX  — rejected: unexpected token: anchor(anchor: "a2")
 9KBC  — expected failure but parsed
 9MMW  — stream mismatch
@@ -26,9 +25,7 @@
 9TFX  — stream mismatch
 C2DT  — rejected: unexpected token: scalar(value: "adjacent", style: YAML.ScalarStyle.doubleQuoted)
 CML9  — expected failure but parsed
-CTN5  — expected failure but parsed
 CUP7  — rejected: unexpected token: anchor(anchor: "anchor")
-CVW2  — expected failure but parsed
 CXX2  — expected failure but parsed
 DE56/01  — stream mismatch
 DE56/03  — stream mismatch

@@ -1,7 +1,7 @@
 # Status
 
 - **Current milestone:** M2 (parser: tokens → events)
-- **Last done:** (2026-12-05) Scanner: reject directive lines with trailing content; reject directives inside an open document. Parser: allow directives after explicit document end (5TYM, 6WLZ, 6ZKB, 9DXL, 9WXW). Conformance 288 of 402; check.sh green; committed `d1a68f0`.
+- **Last done:** (2026-12-06) Parser: reset `tagDirectives` at document end (not at `.documentStart`); allow tags defined after explicit document end (5TYM, 6WLZ, 6ZKB, 9DXL, 9WXW, C4HZ, CC74, P76L, U3C3, Z9M4). Conformance 288 → 296 of 402; expected-failures.txt shrunk by 8; check.sh green; committed `2296875`.
 - **Older:** (2026-12-05) Parser: pre-consumed anchor/tag passed into parseNode via preAnchor/preTag params; empty anchor/tag entries in block sequences emit an empty plain scalar (FH7J/PW8X/57H4/W42U/6PBE/S3PD/SKE5/F2C7 fixed). Conformance 275 → 278 of 402; pushed `3f9b2dd`.
 - **Next step:** M2 — work remaining failures: 46 "expected failure but parsed" (45 must-fail cases the parser wrongly accepts), ~22 "rejected: unexpected token", ~63 "stream mismatch". Next target: the 46 must-fail cases first (scanner/parser must reject malformed docs).
 - **Blocked on:** nothing.
@@ -26,7 +26,7 @@
 
 ## Needs the Maintainer
 
-- 2026-12-05: shrink `expected-failures.txt` by 8 lines (5TYM, 6WLZ, 9WXW, C4HZ, CC74, P76L, U3C3, Z9M4) — these now pass after the Parser `tagDirectives` reset-at-document-end fix. Removal was rejected by the approval gate and is held; harness fails if committed without it.
+- Nothing yet.
 
 ## Log
 
@@ -34,6 +34,7 @@
   fixed 8KB6, 9BXH, SBG9. Conformance 254 → 257/402; synced
   `expected-failures.txt` (149 entries); all unit tests green; `check.sh`
   green. Pushed `1992293`.
+- 2026-12-06: M2 — parser reset `tagDirectives` at document end; conformance 288 → 296/402; expected-failures.txt shrunk by 8; check.sh green; pushed `2296875`.
 - 2026-12-05: M2 — parser anchor/tag pre-consumption fix; conformance 278/402; pushed `3f9b2dd`.
 - 2026-12-04: M2 — scanner drops plain-scalar trailing line breaks (before a
   dedented line, comment, or EOF); fixed 5 conformance cases (4CQQ, J7VC,

@@ -203,6 +203,13 @@ extension Scanner {
                 while let n = reader.peek(), n == " " || n == "\t" {
                     reader.advance()
                 }
+                // A document indicator on the next line is not part of a
+                // quoted scalar; the scalar is unterminated.
+                if isDocumentIndicatorAhead() {
+                    throw scannerError("unterminated quoted scalar",
+                                       line: reader.line, column: reader.column,
+                                       offset: reader.byteOffset)
+                }
                 if breaks == 1 {
                     value.append(" ")
                 } else {

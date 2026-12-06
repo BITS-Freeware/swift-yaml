@@ -21,6 +21,9 @@ public final class Parser {
     /// Whether any document or content has been seen yet.
     private var documentSeen = false
     private var directivesSeen = false
+    /// Whether the current document's root node has been parsed. A document
+    /// may contain exactly one root node.
+    private var rootParsed = false
 
     /// Parse a full token stream into events.
     ///
@@ -66,8 +69,10 @@ public final class Parser {
                 documentSeen = true
                 events.append(.documentStart(explicit: true))
                 // Parse the document content (a single root node) if present.
+                rootParsed = false
                 if let next = peek(), isContentToken(next) {
                     try parseNode(into: &events)
+                    rootParsed = true
                 }
 
             case .documentEnd:
@@ -102,11 +107,16 @@ public final class Parser {
                     events.append(.documentStart(explicit: false))
                     inDoc = true
                     documentSeen = true
+                    rootParsed = false
                 }
                 guard isNodeStart(token) else {
                     throw ParserError.unexpectedToken(String(describing: token))
                 }
+                guard !rootParsed else {
+                    throw ParserError.unexpectedToken("document with more than one root node")
+                }
                 try parseNode(into: &events)
+                rootParsed = true
             }
         }
 

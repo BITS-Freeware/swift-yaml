@@ -24,9 +24,7 @@
 9MMW  — stream mismatch
 9SA2  — rejected: unexpected token: scalar(value: "multi line", style: YAML.ScalarStyle.doubleQuoted)
 9TFX  — stream mismatch
-BS4K  — expected failure but parsed
 C2DT  — rejected: unexpected token: scalar(value: "adjacent", style: YAML.ScalarStyle.doubleQuoted)
-C2SP  — expected failure but parsed
 CML9  — expected failure but parsed
 CTN5  — expected failure but parsed
 CUP7  — rejected: unexpected token: anchor(anchor: "anchor")
@@ -53,7 +51,6 @@ JEF9/01  — stream mismatch
 JEF9/02  — stream mismatch
 K3WX  — rejected: unexpected token: scalar(value: "foo", style: YAML.ScalarStyle.doubleQuoted)
 K858  — stream mismatch
-KS4U  — expected failure but parsed
 L24T/00  — stream mismatch
 L24T/01  — stream mismatch
 LHL4  — expected failure but parsed

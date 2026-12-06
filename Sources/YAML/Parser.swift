@@ -504,18 +504,15 @@ public final class Parser {
                     events.append(contentsOf: nodeEvents)
                 }
             } else if case .flowEntry = token {
-                // A bare flowEntry (or a double flowEntry) is malformed:
-                // a sequence entry must be a node or absent at the end.
-                throw ParserError.unexpectedToken("expected a node after flowEntry")
+                // A bare flowEntry (or a double flowEntry) is a null entry.
+                events.append(.scalar(style: .plain, value: "", anchor: nil, tag: nil))
+                advance()
+                continue
             } else {
                 throw ParserError.unexpectedToken(String(describing: token))
             }
             // Consume the separating flowEntry if present.
             if case .flowEntry = peek() {
-                let next2 = index + 1 < tokens.count ? tokens[index + 1] : nil
-                if next2 == nil || (next2 == .flowSequenceEnd) {
-                    throw ParserError.unexpectedToken("trailing entry separator")
-                }
                 advance()
             }
             sawAnyEntry = true

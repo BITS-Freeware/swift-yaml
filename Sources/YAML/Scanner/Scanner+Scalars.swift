@@ -396,16 +396,24 @@ extension Scanner {
                 break
             }
         }
-        // Skip to end of line. A trailing comment must be preceded by
-        // whitespace (a space or tab); a `#` immediately after the indicator
-        // (or after achomping/indent digits) is invalid.
+        // Skip to end of line. Only blanks, a comment (preceded by blanks),
+        // or a line break are allowed after the indicator; any other
+        // character is malformed.
         var seenWhitespaceOrChomp = false
         while let c = reader.peek(), c != "\n", c != "\r" {
             if c == " " || c == "\t" {
                 seenWhitespaceOrChomp = true
-            } else if c == "#" && !seenWhitespaceOrChomp {
+            } else if c == "#" && seenWhitespaceOrChomp {
+                while let c2 = reader.peek(), c2 != "\n", c2 != "\r" { reader.advance() }
+                break
+            } else if c == "#" {
                 throw scannerError(
                     "comment without whitespace after block scalar indicator",
+                    line: reader.line, column: reader.column,
+                    offset: reader.byteOffset)
+            } else {
+                throw scannerError(
+                    "expected a comment or a line break after block scalar indicator",
                     line: reader.line, column: reader.column,
                     offset: reader.byteOffset)
             }

@@ -64,7 +64,6 @@ public final class Parser {
                 advance()
                 if inDoc {
                     events.append(.documentEnd(explicit: false))
-                    tagDirectives = [:]
                 }
                 inDoc = true
                 documentSeen = true
@@ -82,7 +81,6 @@ public final class Parser {
                     throw ParserError.unexpectedToken("document end without a document")
                 }
                 events.append(.documentEnd(explicit: true))
-                tagDirectives = [:]
                 inDoc = false
 
             case .versionDirective, .tagDirective:

@@ -1,7 +1,7 @@
 # Status
 
 - **Current milestone:** M2 (parser: tokens → events)
-- **Last done:** (2026-12-06) Scanner: `%YAML` directive with comment not preceded by a blank rejects (MUS6/00); conformance 310 → 311/402; expected-failures.txt shrunk by 1; committed `463d3dd`.
+- **Last done:** (2026-12-07) CI red on tag-validation commit `82e548c` (spec examples expect looser grammar); reverted and re-added LHL4/U99R to expected-failures.txt; conformance 311/402; check.sh green; committed `c070401`.
 - **Last done (prior):** (2026-12-06) Scanner rejects comment without whitespace after block scalar indicator; conformance 306/402; expected-failures.txt synced (X4QW fixed); committed `3a9900b`.
 - **Earlier:** (2026-12-06) Reverted trailing flow-entry separator rejection (regression on 5KJE/UDR7); restored `expected-failures.txt` to include 9JBA/CTN5/CVW2; conformance 302/402; check.sh green; committed `e788c3d`.
 - **Earlier:** (2026-12-06) Parser: reject a document with more than one root node (BS4K/C2SP/KS4U). Conformance 299 → 302 of 402; expected-failures.txt shrunk by 3; check.sh green; committed `82a7a12`.

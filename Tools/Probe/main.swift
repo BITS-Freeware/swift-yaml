@@ -3,7 +3,12 @@ import YAML
 
 let rawArgs = Array(CommandLine.arguments.dropFirst())
 let args = rawArgs.first == "--" ? Array(rawArgs.dropFirst()) : rawArgs
-for input in args {
+for arg in args {
+    // accept file paths too
+    var input = arg
+    if FileManager.default.fileExists(atPath: input) {
+        input = try! String(contentsOfFile: input, encoding: .utf8)
+    }
     print("=== INPUT: " + input.debugDescription + " ===")
     do {
         let s = try Scanner(input)

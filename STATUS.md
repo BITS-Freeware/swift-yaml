@@ -1,13 +1,13 @@
 # Status
 
 - **Current milestone:** M2 (parser: tokens → events)
-- **Last done:** (2026-12-07) CI red on tag-validation commit `82e548c` (spec examples expect looser grammar); reverted and re-added LHL4/U99R to expected-failures.txt; conformance 311/402; check.sh green; committed `c070401`.
+- **Last done:** (2026-12-07) Parser: %TAG directives scoped to the whole stream (not per document); conformance 312/402; pushed `06323ac`; scanner rejects content on block-scalar header line (S4GJ now rejects); pushed `8c71dbf`.
 - **Last done (prior):** (2026-12-06) Scanner rejects comment without whitespace after block scalar indicator; conformance 306/402; expected-failures.txt synced (X4QW fixed); committed `3a9900b`.
 - **Earlier:** (2026-12-06) Reverted trailing flow-entry separator rejection (regression on 5KJE/UDR7); restored `expected-failures.txt` to include 9JBA/CTN5/CVW2; conformance 302/402; check.sh green; committed `e788c3d`.
 - **Earlier:** (2026-12-06) Parser: reject a document with more than one root node (BS4K/C2SP/KS4U). Conformance 299 → 302 of 402; expected-failures.txt shrunk by 3; check.sh green; committed `82a7a12`.
 - **Older:** (2026-12-06) Scanner: quoted scalars terminated by a document indicator now reject (5TRB, 9MQT/01, RXY3). Conformance 296 → 299 of 402; expected-failures.txt shrunk by 3; check.sh green; committed `8fed087`.
 - **Older:** (2026-12-05) Parser: pre-consumed anchor/tag passed into parseNode via preAnchor/preTag params; empty anchor/tag entries in block sequences emit an empty plain scalar (FH7J/PW8X/57H4/W42U/6PBE/S3PD/SKE5/F2C7 fixed). Conformance 275 → 278 of 402; pushed `3f9b2dd`.
-- **Next step:** M2 — work remaining failures: 43 "expected failure but parsed" (45 must-fail cases the parser wrongly accepts), ~22 "rejected: unexpected token", ~63 "stream mismatch". Next target: the 46 must-fail cases first (scanner/parser must reject malformed docs).
+- **Next step:** M2 — work remaining failures: 14 "expected failure but parsed" (45 must-fail cases the parser wrongly accepts), ~22 "rejected: unexpected token", ~63 "stream mismatch". Next target: the 46 must-fail cases first (scanner/parser must reject malformed docs).
 - **Blocked on:** nothing.
 
 ## Starting pass count (M0 baseline)

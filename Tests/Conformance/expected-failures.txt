@@ -73,7 +73,6 @@ QB6E  — expected failure but parsed
 QLJ7  — expected failure but parsed
 QT73  — stream mismatch
 R4YG  — stream mismatch
-S4GJ  — expected failure but parsed
 SR86  — expected failure but parsed
 SU74  — expected failure but parsed
 T26H  — stream mismatch

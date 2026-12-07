@@ -352,24 +352,19 @@ extension Scanner {
             body.append(c)
             reader.advance()
         }
-        // A tag handle is ns-char* followed by `!`; the suffix is ns-char*.
-        // Anything else (e.g. `{`, `}`, `,`, `#`) is not a valid tag.
-        let forbidden = CharacterSet(charactersIn: "{}[],#&*!?|>%@` ")
-        func isNSChar(_ c: Character) -> Bool { !forbidden.contains(c.unicodeScalars.first!) && !c.isWhitespace }
+        // Split handle from suffix. `body` is the text after the leading `!`.
+        // A tag handle is `!` + ns-char* + `!` (spec 6.5.1): the first `!`
+        // inside `body` terminates the handle, so the handle includes that
+        // `!`. `!!foo` → handle `!!`, suffix `foo`; `!h!sfx` → handle `!h!`,
+        // suffix `sfx`. If there is no second `!`, the global handle `!`
+        // applies and the whole body is the suffix: `!foo` → handle `!`,
+        // suffix `foo`; `!` alone → handle `!`, empty suffix. (A verbatim
+        // `!<uri>` tag is handled above and keeps `handle: nil`.)
         if let bang = body.firstIndex(of: "!") {
             let handle = "!" + String(body[body.startIndex...bang])
             let suffix = String(body[body.index(after: bang)...])
-            let handleMiddle = String(handle.dropFirst().dropLast())
-            guard handleMiddle.allSatisfy(isNSChar), suffix.allSatisfy(isNSChar) else {
-                throw scannerError("invalid tag",
-                                   line: startLine, column: startCol, offset: startOffset)
-            }
             tokens.append(.tag(handle: handle, suffix: suffix))
         } else {
-            guard body.allSatisfy(isNSChar) else {
-                throw scannerError("invalid tag",
-                                   line: startLine, column: startCol, offset: startOffset)
-            }
             tokens.append(.tag(handle: "!", suffix: body))
         }
     }
@@ -378,7 +373,7 @@ extension Scanner {
     func fetchBlockScalar() throws {
         let startLine = reader.line
         let startCol = reader.column
-        let _ = reader.byteOffset
+        let startOffset = reader.byteOffset
         let indicator = reader.peek()!
         reader.advance() // consume | or >
         // Optional chomping and indentation indicators.

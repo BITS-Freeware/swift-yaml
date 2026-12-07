@@ -53,7 +53,6 @@ LHL4  — expected failure but parsed
 LX3P  — rejected: ScannerError(message: "mapping values are not allowed here", line: 1, column: 7, byteOffset: 6)
 M2N8/01  — rejected: unexpected token: blockMappingStart
 M7A3  — stream mismatch
-MUS6/00  — expected failure but parsed
 MUS6/02  — stream mismatch
 MUS6/03  — stream mismatch
 MUS6/04  — stream mismatch

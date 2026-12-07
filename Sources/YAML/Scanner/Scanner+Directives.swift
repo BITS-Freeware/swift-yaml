@@ -66,12 +66,19 @@ extension Scanner {
         }
         // A directive must end at a line break (ignoring trailing
         // whitespace and comments). Anything else is malformed.
-        while let c = reader.peek(), c != "\n", c != "\r" {
-            if c == "#" {
-                while let c2 = reader.peek(), c2 != "\n", c2 != "\r" { reader.advance() }
-                break
+        // Skip trailing whitespace. A comment or line break must follow.
+        // A comment must be preceded by at least one blank; otherwise the
+        // directive is malformed.
+        var skippedBlank = false
+        while let c = reader.peek(), c == " " || c == "\t" { reader.advance(); skippedBlank = true }
+        if let c = reader.peek(), c == "#" {
+            if !skippedBlank {
+                throw scannerError(
+                    "directive must end at a line break",
+                    line: startLine, column: startCol, offset: startOffset)
             }
-            if c == " " || c == "\t" { reader.advance(); continue }
+            while let c2 = reader.peek(), c2 != "\n", c2 != "\r" { reader.advance() }
+        } else if let c = reader.peek(), c != "\n", c != "\r" {
             throw scannerError(
                 "directive must end at a line break",
                 line: startLine, column: startCol, offset: startOffset)

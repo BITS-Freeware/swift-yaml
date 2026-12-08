@@ -70,3 +70,5 @@
 - Older entries: see `docs/LOG.md`.
 - 2026-12-06: M2 — parser rejected multi-root documents; conformance 299 → 302/402; expected-failures.txt shrunk by 3; check.sh green; pushed `82a7a12`.
 - 2026-12-06: M2 — reverted trailing flow-entry separator rejection; conformance back to 302/402; expected-failures.txt restored to 97 entries; check.sh green; committed `e788c3d`.
+
+- 2026-12-08: M2 — attempted 4MUZ fix (allow stale flow-level simple key across line break in `:` handler); fixed 4MUZ/00, 4MUZ/02, 9SA2 but regressed DK4H (must-reject became parse). Reverted (`git checkout`); conformance back to 336/402; tree clean. DK4H vs 4MUZ-family need a maintainer call on the flow-key-across-line-break rule.

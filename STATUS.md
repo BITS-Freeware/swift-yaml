@@ -1,6 +1,8 @@
 # Status
 
 - **Current milestone:** M2 (parser: tokens → events)
+- **Last done (2026-12-08):** Scanner changes to block-scalar blank-line capture regressed the §8 spec examples (8_1/8_2/8_8) and 7T8X; 10 entries were removed from expected-failures.txt; 5 spec tests regressed. Reverted (git checkout) so oracle and spec are consistent; 10 entries are back in expected-failures.txt; conformance restored to 321/402.
+
 - **Last done:** (2026-12-08) Parser: reject anchor/tag attached to an alias (SR86/SU74). Conformance 319 → 321/402; expected-failures.txt shrunk by 2.
 - **Last done:** (2026-12-08) Parser: reject missing comma in flow mapping (T833). Conformance 318 → 319/402; expected-failures.txt shrunk by 1.
 - **Last done:** (2026-12-08) Scanner: reject a block mapping whose first key is on the `---` line (9KBC/CXX2). Conformance 316 → 318/402; expected-failures.txt shrunk by 2.
@@ -36,7 +38,7 @@
 
 ## Needs the Maintainer
 
-- Nothing yet.
+- Resolve the 4QFQ block-scalar-blank-line conflict: the vendored YAML test-suite case 4QFQ (and its 10 related cases, per the 2026-12-08 attempt) requires capturing indented pre-indent blank lines in `>`-blocks, while the §8 spec example (testSpecExample8_10) for the identical input expects the leading blank lines to be skipped. The two oracles contradict each other; the §8 spec tests were not weakened. Recommend picking the vendored oracle (conformance source of truth) and reconciling the spec examples alongside.
 
 ## Log
 - 2026-12-08: M2 — scanner rejects block mapping whose first key is on the `---` line (9KBC/CXX2); conformance 316 → 318/402; check.sh green; pushed.

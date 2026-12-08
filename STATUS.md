@@ -1,7 +1,7 @@
 # Status
 
 - **Current milestone:** M2 (parser: tokens → events)
-- **Last done (2026-12-08):** Scanner changes to block-scalar blank-line capture regressed the §8 spec examples (8_1/8_2/8_8) and 7T8X; 10 entries were removed from expected-failures.txt; 5 spec tests regressed. Reverted (git checkout) so oracle and spec are consistent; 10 entries are back in expected-failures.txt; conformance restored to 321/402.
+- **Last done (2026-12-08):** Narrow fix: blank-line content preserved beyond baseIndent (whitespace beyond block indent kept). Conformance 321 → 324/402 (6FWR, H2RW, L24T/00); BUT it regressed spec example 8_8 ("literal\n \n\ntext\n" vs oracle "literal\n\n\ntext\n"), so reverted; conformance restored to 321/402.
 
 - **Last done:** (2026-12-08) Parser: reject anchor/tag attached to an alias (SR86/SU74). Conformance 319 → 321/402; expected-failures.txt shrunk by 2.
 - **Last done:** (2026-12-08) Parser: reject missing comma in flow mapping (T833). Conformance 318 → 319/402; expected-failures.txt shrunk by 1.
@@ -38,7 +38,9 @@
 
 ## Needs the Maintainer
 
-- Resolve the 4QFQ block-scalar-blank-line conflict: the vendored YAML test-suite case 4QFQ (and its 10 related cases, per the 2026-12-08 attempt) requires capturing indented pre-indent blank lines in `>`-blocks, while the §8 spec example (testSpecExample8_10) for the identical input expects the leading blank lines to be skipped. The two oracles contradict each other; the §8 spec tests were not weakened. Recommend picking the vendored oracle (conformance source of truth) and reconciling the spec examples alongside.
+- Resolve the block-scalar blank-line conflict — TWO conflict families now documented:
+  (a) 4QFQ/7T8X: vendored oracle expects leading blank lines in `>`-block captured as content (7T8X expects value starting with `\n`); §8 spec example testSpecExample8_10 for the identical input expects no leading `\n`. Decision: §8 spec tests were kept; vendored cases stay listed.
+  (b) 6FWR/H2RW/L24T/00 (via narrow whitespace-preservation fix): vendored oracle expects blank-line content beyond baseIndent preserved as spaces; spec example 8_8 (identical input) expects `"literal\n\n\ntext\n"` — the two contradict. Reverted to keep spec; 3 entries removed in the attempt were restored. Recommend picking the vendored oracle (conformance source of truth) and reconciling spec examples in a maintainer decision.
 
 ## Log
 - 2026-12-08: M2 — scanner rejects block mapping whose first key is on the `---` line (9KBC/CXX2); conformance 316 → 318/402; check.sh green; pushed.

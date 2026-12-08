@@ -92,7 +92,7 @@ extension Scanner {
                                 line: startLine, column: startCol, offset: startOffset)
         }
         lastPlainScalarWasMultiLine = hadMultiLineFold && scalarEndedOnLine == reader.line
-        if hadMultiLineFold {
+        if hadMultiLineFold && flowLevel == 0 {
             try? removePossibleSimpleKey()
         }
         tokens.append(.scalar(value: value, style: .plain))

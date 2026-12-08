@@ -34,7 +34,6 @@ DE56/03  — stream mismatch
 DE56/04  — stream mismatch
 DE56/05  — stream mismatch
 DFF7  — rejected: unexpected token: flowMappingEnd
-DK4H  — expected failure but parsed
 DK95/07  — stream mismatch
 DWX9  — stream mismatch
 F6MC  — stream mismatch
@@ -92,4 +91,3 @@ Y79Y/006  — expected failure but parsed
 Y79Y/007  — expected failure but parsed
 Y79Y/008  — expected failure but parsed
 Y79Y/009  — expected failure but parsed
-ZXT5  — expected failure but parsed

@@ -187,6 +187,11 @@ public final class Scanner {
                         line: key.line, column: key.column + 1, offset: key.mark
                     )
                 }
+                // A stale flow-level key is kept: it must not be dropped
+                // silently — when the value indicator arrives on a later
+                // line, the ":" case throws "mapping values are not allowed
+                // here". Block-level stale keys are dropped.
+                if level > 0 && key.line != reader.line { continue }
                 possibleSimpleKeys[level] = nil
             }
         }
@@ -420,6 +425,15 @@ public final class Scanner {
                 reader.advance()
                 tokens.append(.value)
             } else {
+                // A stale flow-level simple key (saved on an earlier line)
+                // followed by a new plain-scalar on a later line means the
+                // key has no value indicator on its own line — reject.
+                if let pending = possibleSimpleKeys[flowLevel], pending.line != reader.line {
+                    throw scannerError(
+                        "mapping values are not allowed here",
+                        line: reader.line, column: reader.column,
+                        offset: reader.byteOffset)
+                }
                 try savePossibleSimpleKey()
                 simpleKeysAllowed = false
                 try fetchPlainScalar()

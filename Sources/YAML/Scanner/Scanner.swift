@@ -32,6 +32,8 @@ public final class Scanner {
 
     /// The current flow nesting depth (0 = block context).
     var flowLevel = 0
+    /// The bracket kind for each nesting level ("[" = sequence, "{" = mapping).
+    var flowKinds: [Character] = []
     /// Minimum 1-based content column required on each content line for
     /// the current innermost flow level.
     var flowMinColumns: [Int] = []
@@ -290,6 +292,7 @@ public final class Scanner {
             let bracketCol = reader.column
             reader.advance()
             flowLevel += 1
+            flowKinds.append("[")
             flowMinColumns.append(bracketCol > contentCol ? contentCol + 1 : 1)
             simpleKeysAllowed = true
             tokens.append(.flowSequenceStart)
@@ -298,6 +301,7 @@ public final class Scanner {
             let bracketCol = reader.column
             reader.advance()
             flowLevel += 1
+            flowKinds.append("{")
             flowMinColumns.append(bracketCol > contentCol ? contentCol + 1 : 1)
             simpleKeysAllowed = true
             tokens.append(.flowMappingStart)
@@ -313,6 +317,7 @@ public final class Scanner {
             }
             flowLevel -= 1
             if !flowMinColumns.isEmpty { flowMinColumns.removeLast() }
+            if !flowKinds.isEmpty { flowKinds.removeLast() }
             simpleKeysAllowed = false
             tokens.append(c == "]" ? .flowSequenceEnd : .flowMappingEnd)
         case ",":
@@ -392,7 +397,9 @@ public final class Scanner {
                         offset: reader.byteOffset)
                 }
                 if let key = possibleSimpleKeys[flowLevel] {
-                    if flowLevel > 0 && key.line != reader.line {
+                    if flowLevel > 0 && key.line != reader.line
+                        && flowKinds.last == "["
+                    {
                         throw scannerError(
                             "mapping values are not allowed here",
                             line: reader.line, column: reader.column,

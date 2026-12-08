@@ -311,8 +311,19 @@ public final class Parser {
                 } else {
                     events.append(.scalar(style: .plain, value: "", anchor: nil, tag: nil))
                 }
+                // After a parsed entry, the next token must be flowEntry,
+                // flowMappingEnd, or a key/value that starts a new entry
+                // only after a flowEntry. Anything else is a missing comma.
                 if case .flowEntry = peek() {
                     advance()
+                } else if let next = peek(), case .key = next {
+                    throw ParserError.unexpectedToken("missing comma in flow")
+                } else if let next = peek(), case .value = next {
+                    throw ParserError.unexpectedToken("missing comma in flow")
+                } else if let next = peek(), case .flowMappingEnd = next {
+                    // ok: the closing brace is handled by the loop head
+                } else {
+                    throw ParserError.unexpectedToken("missing comma in flow")
                 }
             } else if case .value = token {
                 // An empty key: a `value` token with no preceding `key`.

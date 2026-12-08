@@ -72,7 +72,6 @@ SR86  — expected failure but parsed
 SU74  — expected failure but parsed
 T26H  — stream mismatch
 T4YY  — stream mismatch
-T833  — expected failure but parsed
 TL85  — stream mismatch
 U99R  — expected failure but parsed
 UT92  — rejected: unexpected token: scalar(value: "matches %", style: YAML.ScalarStyle.plain)

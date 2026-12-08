@@ -1,6 +1,7 @@
 # Status
 
 - **Current milestone:** M2 (parser: tokens → events)
+- **Last done (2026-12-08):** Scanner: preserve leading blank lines in a folded block scalar's content (F6MC). Conformance 321 → 331 → 332/402; removed 9DXL, DK95/07, MUS6/02-06, PUW8, 6XDY, 6ZKB, F6MC.
 - **Last done (2026-12-08):** Parser: empty explicit document now emits an empty plain-scalar root (was: docStart then docEnd with no root). Conformance 321 → 331/402; removed entries 9DXL, DK95/07, MUS6/02-06, PUW8, 6XDY, 6ZKB. Earlier narrow blank-line fix reverted (regressed spec 8_8).
 
 - **Last done:** (2026-12-08) Parser: reject anchor/tag attached to an alias (SR86/SU74). Conformance 319 → 321/402; expected-failures.txt shrunk by 2.

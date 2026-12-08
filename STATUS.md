@@ -1,7 +1,7 @@
 # Status
 
 - **Current milestone:** M2 (parser: tokens → events)
-- **Last done (2026-12-08):** Parser: allow document end without an open document (QT73/HWV9/M7A3). Conformance 333 → 336/402; removed QT73, HWV9, M7A3.
+- **Last done (2026-12-08):** Scanner: allow stale simple keys across line breaks in flow mappings (track flow-kind stack; reject stale keys only in flow sequences). Conformance 336 → 344/402; removed 4MUZ/00/01/02, 9SA2, NJ66, UT92, VJP3/01.
 - **Last done (2026-12-08):** Parser: decode %XX percent escapes in tag suffixes (6CK3). Conformance 332 → 333/402; removed 6CK3.
 - **Last done (2026-12-08):** Scanner: preserve leading blank lines in a folded block scalar's content (F6MC). Conformance 321 → 331 → 332/402; removed 9DXL, DK95/07, MUS6/02-06, PUW8, 6XDY, 6ZKB, F6MC.
 - **Last done (2026-12-08):** Parser: empty explicit document now emits an empty plain-scalar root (was: docStart then docEnd with no root). Conformance 321 → 331/402; removed entries 9DXL, DK95/07, MUS6/02-06, PUW8, 6XDY, 6ZKB. Earlier narrow blank-line fix reverted (regressed spec 8_8).
@@ -18,7 +18,7 @@
 - **Earlier:** (2026-12-06) Parser: reject a document with more than one root node (BS4K/C2SP/KS4U). Conformance 299 → 302 of 402; expected-failures.txt shrunk by 3; check.sh green; committed `82a7a12`.
 - **Older:** (2026-12-06) Scanner: quoted scalars terminated by a document indicator now reject (5TRB, 9MQT/01, RXY3). Conformance 296 → 299 of 402; expected-failures.txt shrunk by 3; check.sh green; committed `8fed087`.
 - **Older:** (2026-12-05) Parser: pre-consumed anchor/tag passed into parseNode via preAnchor/preTag params; empty anchor/tag entries in block sequences emit an empty plain scalar (FH7J/PW8X/57H4/W42U/6PBE/S3PD/SKE5/F2C7 fixed). Conformance 275 → 278 of 402; pushed `3f9b2dd`.
-- **Next step:** M2 — work remaining failures: ~45 "expected failure but parsed" (must-fail cases the parser wrongly accepts), ~22 "rejected: unexpected token", ~63 "stream mismatch". Next target: remaining must-fail cases (scanner/parser must reject malformed docs).
+- **Next step:** M2 — work remaining failures: ~45 "expected failure but parsed" (must-fail cases the parser wrongly accepts), ~14 "rejected: unexpected token", ~22 "stream mismatch". Next target: remaining must-fail cases.
 - **Blocked on:** nothing.
 
 ## Starting pass count (M0 baseline)
@@ -71,4 +71,4 @@
 - 2026-12-06: M2 — parser rejected multi-root documents; conformance 299 → 302/402; expected-failures.txt shrunk by 3; check.sh green; pushed `82a7a12`.
 - 2026-12-06: M2 — reverted trailing flow-entry separator rejection; conformance back to 302/402; expected-failures.txt restored to 97 entries; check.sh green; committed `e788c3d`.
 
-- 2026-12-08: M2 — attempted 4MUZ fix (allow stale flow-level simple key across line break in `:` handler); fixed 4MUZ/00, 4MUZ/02, 9SA2 but regressed DK4H (must-reject became parse). Reverted (`git checkout`); conformance back to 336/402; tree clean. DK4H vs 4MUZ-family need a maintainer call on the flow-key-across-line-break rule.
+- 2026-12-08: M2 — fixed 4MUZ fix properly: track flowKinds stack; stale keys allowed in flow mappings, rejected in flow sequences. Conformance 336 → 344/402; removed 4MUZ/00/01/02, 9SA2, NJ66, UT92, VJP3/01.

@@ -167,6 +167,12 @@ public final class Parser {
             }
         }
 
+        // An anchor or tag attached to an alias is invalid: the anchor
+        // and tag refer to the referenced node, not to the alias itself.
+        if (anchor != nil || tag != nil), case .alias = peek() {
+            throw ParserError.unexpectedToken("anchor or tag on alias")
+        }
+
         // The node itself. If an anchor or tag was present but no node
         // token follows (e.g. `a: &anchor`), the node is a null scalar.
         if let next = peek(), !isNodeStart(next) {

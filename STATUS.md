@@ -1,7 +1,7 @@
 # Status
 
 - **Current milestone:** M2 (parser: tokens → events)
-- **Last done (2026-12-08):** Narrow fix: blank-line content preserved beyond baseIndent (whitespace beyond block indent kept). Conformance 321 → 324/402 (6FWR, H2RW, L24T/00); BUT it regressed spec example 8_8 ("literal\n \n\ntext\n" vs oracle "literal\n\n\ntext\n"), so reverted; conformance restored to 321/402.
+- **Last done (2026-12-08):** Parser: empty explicit document now emits an empty plain-scalar root (was: docStart then docEnd with no root). Conformance 321 → 331/402; removed entries 9DXL, DK95/07, MUS6/02-06, PUW8, 6XDY, 6ZKB. Earlier narrow blank-line fix reverted (regressed spec 8_8).
 
 - **Last done:** (2026-12-08) Parser: reject anchor/tag attached to an alias (SR86/SU74). Conformance 319 → 321/402; expected-failures.txt shrunk by 2.
 - **Last done:** (2026-12-08) Parser: reject missing comma in flow mapping (T833). Conformance 318 → 319/402; expected-failures.txt shrunk by 1.

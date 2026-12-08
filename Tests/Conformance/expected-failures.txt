@@ -15,11 +15,8 @@
 6CK3  — stream mismatch
 6FWR  — stream mismatch
 6WPF  — stream mismatch
-6XDY  — stream mismatch
-6ZKB  — stream mismatch
 7A4E  — stream mismatch
 7T8X  — stream mismatch
-9DXL  — stream mismatch
 9KAX  — rejected: unexpected token: anchor(anchor: "a2")
 9MMW  — stream mismatch
 9SA2  — rejected: unexpected token: scalar(value: "multi line", style: YAML.ScalarStyle.doubleQuoted)
@@ -31,7 +28,6 @@ DE56/03  — stream mismatch
 DE56/04  — stream mismatch
 DE56/05  — stream mismatch
 DFF7  — rejected: unexpected token: flowMappingEnd
-DK95/07  — stream mismatch
 DWX9  — stream mismatch
 F6MC  — stream mismatch
 G4RS  — stream mismatch
@@ -50,18 +46,12 @@ LHL4  — expected failure but parsed
 LX3P  — rejected: ScannerError(message: "mapping values are not allowed here", line: 1, column: 7, byteOffset: 6)
 M2N8/01  — rejected: unexpected token: blockMappingStart
 M7A3  — stream mismatch
-MUS6/02  — stream mismatch
-MUS6/03  — stream mismatch
-MUS6/04  — stream mismatch
-MUS6/05  — stream mismatch
-MUS6/06  — stream mismatch
 NAT4  — stream mismatch
 NB6Z  — rejected: unexpected token: scalar(value: "tabs", style: YAML.ScalarStyle.plain)
 NJ66  — rejected: unexpected token: scalar(value: "multi line", style: YAML.ScalarStyle.plain)
 NP9H  — stream mismatch
 P2AD  — stream mismatch
 PRH3  — stream mismatch
-PUW8  — stream mismatch
 Q8AD  — stream mismatch
 Q9WF  — stream mismatch
 QB6E  — expected failure but parsed

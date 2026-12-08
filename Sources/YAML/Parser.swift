@@ -68,10 +68,14 @@ public final class Parser {
                 inDoc = true
                 documentSeen = true
                 events.append(.documentStart(explicit: true))
-                // Parse the document content (a single root node) if present.
+                // Parse the document content (a single root node). An empty
+                // explicit document still yields an empty plain-scalar root.
                 rootParsed = false
                 if let next = peek(), isContentToken(next) {
                     try parseNode(into: &events)
+                    rootParsed = true
+                } else {
+                    events.append(.scalar(style: .plain, value: "", anchor: nil, tag: nil))
                     rootParsed = true
                 }
 

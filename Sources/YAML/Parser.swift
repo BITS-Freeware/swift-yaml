@@ -81,11 +81,10 @@ public final class Parser {
 
             case .documentEnd:
                 advance()
-                guard inDoc else {
-                    throw ParserError.unexpectedToken("document end without a document")
+                if inDoc {
+                    events.append(.documentEnd(explicit: true))
+                    inDoc = false
                 }
-                events.append(.documentEnd(explicit: true))
-                inDoc = false
 
             case .versionDirective, .tagDirective:
                 // Directives are legal only when no document is open; an

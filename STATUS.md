@@ -1,6 +1,7 @@
 # Status
 
 - **Current milestone:** M2 (parser: tokens → events)
+- **Last done:** (2026-12-08) Parser: reject anchor/tag attached to an alias (SR86/SU74). Conformance 319 → 321/402; expected-failures.txt shrunk by 2.
 - **Last done:** (2026-12-08) Parser: reject missing comma in flow mapping (T833). Conformance 318 → 319/402; expected-failures.txt shrunk by 1.
 - **Last done:** (2026-12-08) Scanner: reject a block mapping whose first key is on the `---` line (9KBC/CXX2). Conformance 316 → 318/402; expected-failures.txt shrunk by 2.
 - **Last done:** (2026-12-07) Parser: reject missing comma in flow sequence (CML9). Conformance 316/402; expected-failures.txt shrunk by 1.

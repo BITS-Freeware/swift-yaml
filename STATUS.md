@@ -1,6 +1,7 @@
 # Status
 
 - **Current milestone:** M2 (parser: tokens → events)
+- **Last done:** (2026-12-07) Parser: reject missing comma in flow sequence (CML9). Conformance 316/402; expected-failures.txt shrunk by 1.
 - **Last done:** (2026-12-07) Scanner: stale flow-level simple keys preserved across line breaks; rejected at `case ":"` else-branch when they don't share the current line. DK4H and ZXT5 reject; conformance 315/402; expected-failures.txt shrunk by 2.
 - **Last done:** (2026-12-07) Parser: %TAG directives scoped to the whole stream (not per document); conformance 312/402; pushed `06323ac`; scanner rejects content on block-scalar header line (S4GJ now rejects); pushed `8c71dbf`.
 - **Last done:** (2026-12-07) Scanner: tab in indentation region in folded quoted scalars rejected only when no blank line separated the content lines (DK95/01 rejects; 7A4E/7.6/7.9/DK95/02/08/3RLN/4ZYM/5GBF parse; fold branch tracks sawBlankLine across folds). Conformance 313/402; expected-failures.txt shrunk by 1 (DK95/01 entry removed). check.sh green.

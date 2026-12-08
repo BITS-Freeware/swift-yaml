@@ -26,7 +26,6 @@
 9SA2  — rejected: unexpected token: scalar(value: "multi line", style: YAML.ScalarStyle.doubleQuoted)
 9TFX  — stream mismatch
 C2DT  — rejected: unexpected token: scalar(value: "adjacent", style: YAML.ScalarStyle.doubleQuoted)
-CML9  — expected failure but parsed
 CUP7  — rejected: unexpected token: anchor(anchor: "anchor")
 CXX2  — expected failure but parsed
 DE56/01  — stream mismatch

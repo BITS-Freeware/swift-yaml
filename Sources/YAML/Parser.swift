@@ -519,6 +519,12 @@ public final class Parser {
             // Consume the separating flowEntry if present.
             if case .flowEntry = peek() {
                 advance()
+            } else {
+                if let next = peek() {
+                    if case .flowSequenceEnd = next {} else {
+                        throw ParserError.unexpectedToken("missing comma in flow")
+                    }
+                }
             }
             sawAnyEntry = true
         }

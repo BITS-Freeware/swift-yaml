@@ -1,6 +1,7 @@
 # Status
 
 - **Current milestone:** M2 (parser: tokens → events)
+- **Last done:** (2026-12-08) Scanner: reject a block mapping whose first key is on the `---` line (9KBC/CXX2). Conformance 316 → 318/402; expected-failures.txt shrunk by 2.
 - **Last done:** (2026-12-07) Parser: reject missing comma in flow sequence (CML9). Conformance 316/402; expected-failures.txt shrunk by 1.
 - **Last done:** (2026-12-07) Scanner: stale flow-level simple keys preserved across line breaks; rejected at `case ":"` else-branch when they don't share the current line. DK4H and ZXT5 reject; conformance 315/402; expected-failures.txt shrunk by 2.
 - **Last done:** (2026-12-07) Parser: %TAG directives scoped to the whole stream (not per document); conformance 312/402; pushed `06323ac`; scanner rejects content on block-scalar header line (S4GJ now rejects); pushed `8c71dbf`.
@@ -10,7 +11,7 @@
 - **Earlier:** (2026-12-06) Parser: reject a document with more than one root node (BS4K/C2SP/KS4U). Conformance 299 → 302 of 402; expected-failures.txt shrunk by 3; check.sh green; committed `82a7a12`.
 - **Older:** (2026-12-06) Scanner: quoted scalars terminated by a document indicator now reject (5TRB, 9MQT/01, RXY3). Conformance 296 → 299 of 402; expected-failures.txt shrunk by 3; check.sh green; committed `8fed087`.
 - **Older:** (2026-12-05) Parser: pre-consumed anchor/tag passed into parseNode via preAnchor/preTag params; empty anchor/tag entries in block sequences emit an empty plain scalar (FH7J/PW8X/57H4/W42U/6PBE/S3PD/SKE5/F2C7 fixed). Conformance 275 → 278 of 402; pushed `3f9b2dd`.
-- **Next step:** M2 — work remaining failures: 14 "expected failure but parsed" (45 must-fail cases the parser wrongly accepts), ~22 "rejected: unexpected token", ~63 "stream mismatch". Next target: the 46 must-fail cases first (scanner/parser must reject malformed docs).
+- **Next step:** M2 — work remaining failures: ~45 "expected failure but parsed" (must-fail cases the parser wrongly accepts), ~22 "rejected: unexpected token", ~63 "stream mismatch". Next target: remaining must-fail cases (scanner/parser must reject malformed docs).
 - **Blocked on:** nothing.
 
 ## Starting pass count (M0 baseline)
@@ -36,6 +37,7 @@
 - Nothing yet.
 
 ## Log
+- 2026-12-08: M2 — scanner rejects block mapping whose first key is on the `---` line (9KBC/CXX2); conformance 316 → 318/402; check.sh green; pushed.
 - 2026-12-07: M2 — stale flow-level simple key kept across line breaks; rejected at `:` else-branch; DK4H + ZXT5 reject; conformance 315/402; check.sh green.
 - 2026-12-07: M2 — tab in indentation region in folded quoted scalars rejected only when no blank line separated the content lines; conformance 313/402; pushed; check.sh green.
 - 2026-12-06: M2 — `%YAML` directive with comment not preceded by a blank rejects; conformance 311/402; pushed `463d3dd`.

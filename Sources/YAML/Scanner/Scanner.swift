@@ -503,6 +503,46 @@ public final class Scanner {
         // to 1 here).
         simpleKeysAllowed = true
         reader.advance(); reader.advance(); reader.advance()
+        // `---` line may carry the document's first key — but a block mapping
+        // whose first key starts on the `---` line is not legal (Ruby/PyYAML
+        // both reject). Reject a `:` followed by blank/break/end-of-line outside
+        // a quoted region, on a plain scalar start (flow/quote/block-scalar
+        // starts are all legal and are skipped).
+        if kind == .documentStart {
+            var lineChars: [Character] = []
+            var i = 0
+            while let c = reader.peek(i) {
+                if c == "\n" || c == "\r" { break }
+                lineChars.append(c); i += 1
+            }
+            var content = ""
+            for c in lineChars {
+                if c == "#" && (content.isEmpty || content.last == " " || content.last == "\t") { break }
+                content.append(c)
+            }
+            let arr = Array(content)
+            var j = 0
+            while j < arr.count && (arr[j] == " " || arr[j] == "\t") { j += 1 }
+            let skipFirst: [Character] = ["[", "{", "\"", "'", "|", ">"]
+            let skipSearch = j < arr.count && skipFirst.contains(arr[j])
+            var quote: Character? = nil
+            for k in (skipSearch ? j..<j : j..<arr.count) {
+                let c = arr[k]
+                if let q = quote {
+                    if c == q { quote = nil }
+                    continue
+                }
+                if c == "\"" || c == "'" { quote = c; continue }
+                if c == ":" {
+                    if k + 1 >= arr.count || arr[k+1] == " " || arr[k+1] == "\t" {
+                        throw ScannerError(
+                            message: "mapping values are not allowed here",
+                            line: reader.line, column: reader.column, byteOffset: reader.byteOffset)
+                    }
+                    break
+                }
+            }
+        }
         // Content on the same line as the indicator is only legal for
         // `---` (the document's first key). After `...`, anything on the
         // same line is an error.

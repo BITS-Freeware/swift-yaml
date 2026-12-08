@@ -584,6 +584,8 @@ extension Scanner {
                         } else {
                             out += String(repeating: "\n", count: newlines)
                         }
+                    } else if blankCount > 0 {
+                        out += String(repeating: "\n", count: blankCount)
                     }
                     out += l
                     prevNonBlank = l

@@ -168,6 +168,9 @@ extension Scanner {
         let quote = style == .singleQuoted ? Character("'") : Character("\"")
         reader.advance() // consume opening quote
         var value = ""
+        // Once a blank line is seen in this scalar, tabs at line start are
+        // treated as content, not as a tab in the indentation region.
+        var sawBlankLine = false
         while true {
             guard let c = reader.peek() else {
                 throw scannerError("unterminated quoted scalar",
@@ -189,19 +192,38 @@ extension Scanner {
                 // whitespace on the following line is removed.
                 var breaks = 0
                 while true {
-                    // Consume trailing blanks on the current line.
-                    while let t = reader.peek(), t == " " || t == "\t" {
-                        reader.advance()
+                    if breaks == 0 {
+                        // Consume trailing blanks on the current line.
+                        while let t = reader.peek(), t == " " || t == "\t" {
+                            reader.advance()
+                        }
+                    } else {
+                        if breaks >= 2 {
+                            // A blank line separated the content lines, so
+                            // a tab at the start of a later line is content
+                            // indentation, not a tab in the indentation
+                            // region.
+                            sawBlankLine = true
+                        }
+                        // After a single break, a tab with no spaces before
+                        // it is a tab in the indentation region and is not
+                        // allowed. Only applies when no blank line separated
+                        // the content lines.
+                        if !sawBlankLine, breaks == 1, reader.peek() == "\t" {
+                            throw scannerError("tab in indentation region",
+                                               line: reader.line, column: reader.column,
+                                               offset: reader.byteOffset)
+                        }
+                        // Consume leading blanks on the content line.
+                        while let t = reader.peek(), t == " " || t == "\t" {
+                            reader.advance()
+                        }
                     }
                     guard let n = reader.peek(), n == "\n" || n == "\r" else {
                         break
                     }
                     reader.advance()
                     breaks += 1
-                }
-                // Skip any remaining leading whitespace on the content line.
-                while let n = reader.peek(), n == " " || n == "\t" {
-                    reader.advance()
                 }
                 // A document indicator on the next line is not part of a
                 // quoted scalar; the scalar is unterminated.

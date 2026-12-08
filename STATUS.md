@@ -2,6 +2,7 @@
 
 - **Current milestone:** M2 (parser: tokens → events)
 - **Last done:** (2026-12-07) Parser: %TAG directives scoped to the whole stream (not per document); conformance 312/402; pushed `06323ac`; scanner rejects content on block-scalar header line (S4GJ now rejects); pushed `8c71dbf`.
+- **Last done:** (2026-12-07) Scanner: tab in indentation region in folded quoted scalars rejected only when no blank line separated the content lines (DK95/01 rejects; 7A4E/7.6/7.9/DK95/02/08/3RLN/4ZYM/5GBF parse; fold branch tracks sawBlankLine across folds). Conformance 313/402; expected-failures.txt shrunk by 1 (DK95/01 entry removed). check.sh green.
 - **Last done (prior):** (2026-12-06) Scanner rejects comment without whitespace after block scalar indicator; conformance 306/402; expected-failures.txt synced (X4QW fixed); committed `3a9900b`.
 - **Earlier:** (2026-12-06) Reverted trailing flow-entry separator rejection (regression on 5KJE/UDR7); restored `expected-failures.txt` to include 9JBA/CTN5/CVW2; conformance 302/402; check.sh green; committed `e788c3d`.
 - **Earlier:** (2026-12-06) Parser: reject a document with more than one root node (BS4K/C2SP/KS4U). Conformance 299 → 302 of 402; expected-failures.txt shrunk by 3; check.sh green; committed `82a7a12`.
@@ -33,6 +34,7 @@
 - Nothing yet.
 
 ## Log
+- 2026-12-07: M2 — tab in indentation region in folded quoted scalars rejected only when no blank line separated the content lines; conformance 313/402; pushed; check.sh green.
 - 2026-12-06: M2 — `%YAML` directive with comment not preceded by a blank rejects; conformance 311/402; pushed `463d3dd`.
 - 2026-12-06: M2 — 3 must-fail cases now pass (CTN5/G5U8/YJV2); conformance 309/402; pushed `c035fc4`.
 - 2026-12-06: M2 — scanner rejects comment without whitespace after block scalar indicator; conformance 306/402; pushed `3a9900b`.

@@ -12,7 +12,6 @@
 4WA9  — stream mismatch
 5MUD  — rejected: unexpected token: scalar(value: "foo", style: YAML.ScalarStyle.doubleQuoted)
 5T43  — rejected: unexpected token: scalar(value: "key", style: YAML.ScalarStyle.doubleQuoted)
-6CK3  — stream mismatch
 6FWR  — stream mismatch
 6WPF  — stream mismatch
 7A4E  — stream mismatch

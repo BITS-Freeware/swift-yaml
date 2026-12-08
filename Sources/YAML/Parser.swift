@@ -568,8 +568,9 @@ public final class Parser {
     /// - any other handle `H`: the `%TAG H` prefix if one is in scope, else
     ///   `H` itself (yielding the private tag `H + suffix`, e.g. `!foo`).
     private func resolveTag(handle: String?, suffix: String) -> String {
+        let decoded = decodeTagEscapes(suffix)
         // A verbatim tag has no handle; the suffix is the full URI.
-        guard let handle else { return suffix }
+        guard let handle else { return decoded }
 
         if handle == "!!" {
             let prefix = tagDirectives["!!"] ?? "tag:yaml.org,2002:"
@@ -578,7 +579,33 @@ public final class Parser {
         // Any other handle: use the directive prefix if present, else the
         // handle itself (the private-tag form).
         let prefix = tagDirectives[handle] ?? handle
-        return prefix + suffix
+        return prefix + decoded
+    }
+
+    /// Decode `%XX` percent escapes in a tag suffix.
+    private func decodeTagEscapes(_ s: String) -> String {
+        guard s.contains("%") else { return s }
+        var out = ""
+        var i = s.startIndex
+        while i < s.endIndex {
+            let c = s[i]
+            if c == "%", s.index(i, offsetBy: 2) < s.endIndex,
+               isHex(s[s.index(i, offsetBy: 1)]), isHex(s[s.index(i, offsetBy: 2)]) {
+                let hex = String(s[s.index(i, offsetBy: 1)...s.index(i, offsetBy: 2)])
+                if let v = UInt8(hex, radix: 16) {
+                    out.append(Character(UnicodeScalar(v)))
+                    i = s.index(i, offsetBy: 3)
+                    continue
+                }
+            }
+            out.append(c)
+            i = s.index(after: i)
+        }
+        return out
+    }
+
+    private func isHex(_ c: Character) -> Bool {
+        (c >= "0" && c <= "9") || (c >= "a" && c <= "f") || (c >= "A" && c <= "F")
     }
 
     // MARK: - Token helpers

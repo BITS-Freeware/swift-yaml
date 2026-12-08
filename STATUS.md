@@ -41,6 +41,7 @@
 
 ## Needs the Maintainer
 
+- Resolve the quoted-fold double-space conflict: vendored suite (9TFX etc., 10 cases) expects `"foo\nbar\nbaz"` after a trailing space folds to a single space; §8 spec examples (6.8, 7.5, 7.6, 7.9) and scanner-spec tests expect the current `"foo \nbar\nbaz"` (trailing space kept). Attempt reverted 2026-12-08 (check.sh would have been red); the 10 stream-mismatch entries for these cases are still listed. Decision: pick the spec tests or the oracle.
 - Resolve the block-scalar blank-line conflict — TWO conflict families now documented:
   (a) 4QFQ/7T8X: vendored oracle expects leading blank lines in `>`-block captured as content (7T8X expects value starting with `\n`); §8 spec example testSpecExample8_10 for the identical input expects no leading `\n`. Decision: §8 spec tests were kept; vendored cases stay listed.
   (b) 6FWR/H2RW/L24T/00 (via narrow whitespace-preservation fix): vendored oracle expects blank-line content beyond baseIndent preserved as spaces; spec example 8_8 (identical input) expects `"literal\n\n\ntext\n"` — the two contradict. Reverted to keep spec; 3 entries removed in the attempt were restored. Recommend picking the vendored oracle (conformance source of truth) and reconciling spec examples in a maintainer decision.

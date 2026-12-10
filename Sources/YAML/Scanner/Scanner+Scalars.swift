@@ -290,6 +290,26 @@ extension Scanner {
                 }
                 continue
             }
+            if c == " " || c == "\t" {
+                // Trailing whitespace before a line break is folded (it
+                // becomes part of the fold, not content). Skip it here so
+                // the line-break handling below folds it; otherwise it
+                // would be appended to the value.
+                var i = 1
+                var trailing = true
+                while let n = reader.peek(i) {
+                    if n == " " || n == "\t" {
+                        i += 1
+                        continue
+                    }
+                    trailing = (n == "\n" || n == "\r")
+                    break
+                }
+                if trailing {
+                    reader.advance()
+                    continue
+                }
+            }
             value.append(c)
             reader.advance()
         }

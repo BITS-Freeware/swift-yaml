@@ -7,14 +7,7 @@
 4QFQ  — stream mismatch
 4WA9  — stream mismatch
 6FWR  — stream mismatch
-6WPF  — stream mismatch
-7A4E  — stream mismatch
 7T8X  — stream mismatch
-9TFX  — stream mismatch
-DE56/01  — stream mismatch
-DE56/03  — stream mismatch
-DE56/04  — stream mismatch
-DE56/05  — stream mismatch
 DWX9  — stream mismatch
 G4RS  — stream mismatch
 H2RW  — stream mismatch
@@ -25,17 +18,11 @@ K858  — stream mismatch
 L24T/00  — stream mismatch
 L24T/01  — stream mismatch
 LHL4  — expected failure but parsed
-NAT4  — stream mismatch
-NP9H  — stream mismatch
 P2AD  — stream mismatch
-PRH3  — stream mismatch
-Q8AD  — stream mismatch
 QB6E  — expected failure but parsed
 QLJ7  — expected failure but parsed
 R4YG  — stream mismatch
 T26H  — stream mismatch
-T4YY  — stream mismatch
-TL85  — stream mismatch
 U99R  — expected failure but parsed
 W4TN  — stream mismatch
 Y79Y/004  — expected failure but parsed

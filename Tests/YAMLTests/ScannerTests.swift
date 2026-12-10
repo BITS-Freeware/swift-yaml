@@ -164,6 +164,20 @@ final class ScannerTests: XCTestCase {
                        [.scalar(value: "a b", style: .doubleQuoted)])
     }
 
+    func testDoubleQuotedTrailingWhitespaceBeforeBreakIsFolded() throws {
+        // Trailing whitespace before a line break is folded, not content
+        // (DE56): "2 trailing\t  \n    tab" -> "2 trailing\t tab".
+        // The input contains a literal backslash-t (a YAML escape for tab).
+        XCTAssertEqual(try body("\"2 trailing\\t  \n    tab\""),
+                       [.scalar(value: "2 trailing\t tab", style: .doubleQuoted)])
+    }
+
+    func testSingleQuotedTrailingWhitespaceBeforeBreakIsFolded() throws {
+        // Same rule for single-quoted scalars.
+        XCTAssertEqual(try body("'a  \n  b'"),
+                       [.scalar(value: "a b", style: .singleQuoted)])
+    }
+
     func testUnterminatedDoubleQuotedIsError() {
         assertError("\"foo")
     }

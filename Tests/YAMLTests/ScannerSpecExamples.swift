@@ -553,8 +553,9 @@ func testSpecExample6_7_block_folding() throws {
 // MARK: - spec-example-6-8-flow-folding
 func testSpecExample6_8_flow_folding() throws {
     let input = "\"\n  foo \n \n  \t bar\n\n  baz\n\"\n"
+    // Trailing whitespace before a line break is folded, not content (DE56).
     XCTAssertEqual(try body(input),
-                       [.scalar(value: " foo \nbar\nbaz ", style: .doubleQuoted)]
+                       [.scalar(value: " foo\nbar\nbaz ", style: .doubleQuoted)]
     )
 }
 
@@ -914,16 +915,18 @@ func testSpecExample7_4_double_quoted_implicit_keys() throws {
 // MARK: - spec-example-7-5-double-quoted-line-breaks
 func testSpecExample7_5_double_quoted_line_breaks() throws {
     let input = "\"folded \nto a space,\t\n \nto a line feed, or \t\\\n \\ \tnon-content\"\n"
+    // Trailing whitespace before a line break is folded, not content (DE56).
     XCTAssertEqual(try body(input),
-                       [.scalar(value: "folded  to a space,\t\nto a line feed, or \t \tnon-content", style: .doubleQuoted)]
+                       [.scalar(value: "folded to a space,\nto a line feed, or \t \tnon-content", style: .doubleQuoted)]
     )
 }
 
 // MARK: - spec-example-7-6-double-quoted-lines
 func testSpecExample7_6_double_quoted_lines() throws {
     let input = "\" 1st non-empty\n\n 2nd non-empty \n\t3rd non-empty \"\n"
+    // Trailing whitespace before a line break is folded, not content (DE56).
     XCTAssertEqual(try body(input),
-                       [.scalar(value: " 1st non-empty\n2nd non-empty  3rd non-empty ", style: .doubleQuoted)]
+                       [.scalar(value: " 1st non-empty\n2nd non-empty 3rd non-empty ", style: .doubleQuoted)]
     )
 }
 
@@ -957,8 +960,9 @@ func testSpecExample7_8_single_quoted_implicit_keys() throws {
 // MARK: - spec-example-7-9-single-quoted-lines
 func testSpecExample7_9_single_quoted_lines() throws {
     let input = "' 1st non-empty\n\n 2nd non-empty \n\t3rd non-empty '\n"
+    // Trailing whitespace before a line break is folded, not content (DE56).
     XCTAssertEqual(try body(input),
-                       [.scalar(value: " 1st non-empty\n2nd non-empty  3rd non-empty ", style: .singleQuoted)]
+                       [.scalar(value: " 1st non-empty\n2nd non-empty 3rd non-empty ", style: .singleQuoted)]
     )
 }
 

@@ -260,6 +260,27 @@ final class ScannerTests: XCTestCase {
                         .scalar(value: "value", style: .plain)])
     }
 
+    func testValueIndicatorAtStartOfLineInFlow() throws {
+        // In flow context, a `:` at the start of a line is a value indicator
+        // even when not followed by a blank/break/flow-indicator (5MUD, K3WX).
+        XCTAssertEqual(try body("{ \"foo\"\n  :bar }"),
+                       [.flowMappingStart,
+                        .key,
+                        .scalar(value: "foo", style: .doubleQuoted),
+                        .value,
+                        .scalar(value: "bar", style: .plain),
+                        .flowMappingEnd])
+        // A `:` mid-line (preceded by a non-blank) is NOT a value indicator
+        // and stays part of a plain scalar (58MP, DBG4).
+        XCTAssertEqual(try body("{x: :x}"),
+                       [.flowMappingStart,
+                        .key,
+                        .scalar(value: "x", style: .plain),
+                        .value,
+                        .scalar(value: ":x", style: .plain),
+                        .flowMappingEnd])
+    }
+
     func testEmptyAnchorIsError() {
         assertError("& foo")
     }

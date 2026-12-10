@@ -1,6 +1,7 @@
 # Status
 
 - **Current milestone:** M2 (parser: tokens → events)
+- **Last done (2026-12-10):** Scanner: in flow context a `:` at the start of a line (only blanks before it) is a value indicator even when not followed by a blank/break/flow-indicator — `{ "foo"\n  :bar }` → key `foo`, value `bar` (5MUD, K3WX). Conformance 353 → 355/402; removed 5MUD/K3WX; added 1 ScannerTest (covers 58MP/DBG4 non-regression).
 - **Last done (2026-12-09):** Scanner: an anchor/alias name is a run of non-blank, non-break, non-flow-indicator characters — `:` and `?` are part of the name (2SXE `&a:`→`a:`, Y2GN `&an:chor`→`an:chor`, W5VH `&:@*!$"<foo>:`). Conformance 350 → 353/402; removed 2SXE/W5VH/Y2GN; added 1 ScannerTest.
 - **Last done (2026-12-09):** Scanner: a tab in the indentation region of a plain-scalar continuation line is foldable whitespace, not content (NB6Z/UV7Q/HS5T). Conformance 347 → 350/402; removed NB6Z/UV7Q/HS5T; added 1 ScannerTest; corrected spec-example 7_12 to the oracle.
 - **Last done (2026-12-09):** Scanner: tag body stops at a flow indicator (`,` `]` `}`) in flow context, matching the plain-scalar rule (WZ62: `!!str,` was swallowing the comma into the suffix). Conformance 346 → 347/402; removed WZ62; added 3 ScannerTests; corrected spec-example 7_2 to the oracle.
@@ -22,7 +23,7 @@
 - **Earlier:** (2026-12-06) Parser: reject a document with more than one root node (BS4K/C2SP/KS4U). Conformance 299 → 302 of 402; expected-failures.txt shrunk by 3; check.sh green; committed `82a7a12`.
 - **Older:** (2026-12-06) Scanner: quoted scalars terminated by a document indicator now reject (5TRB, 9MQT/01, RXY3). Conformance 296 → 299 of 402; expected-failures.txt shrunk by 3; check.sh green; committed `8fed087`.
 - **Older:** (2026-12-05) Parser: pre-consumed anchor/tag passed into parseNode via preAnchor/preTag params; empty anchor/tag entries in block sequences emit an empty plain scalar (FH7J/PW8X/57H4/W42U/6PBE/S3PD/SKE5/F2C7 fixed). Conformance 275 → 278 of 402; pushed `3f9b2dd`.
-- **Next step:** M2 — remaining failures: 7 must-pass cases the parser wrongly rejects (real bugs: 5MUD/K3WX/LX3P mapping values; 9MMW missing comma in flow; DFF7 flowMappingEnd; M2N8/01 blockMappingStart; Q9WF multi-root), 32 "stream mismatch", and 10 must-fail cases we wrongly parse (LHL4/QB6E/QLJ7/U99R, Y79Y/004-009). Next target: the must-pass rejected cases.
+- **Next step:** M2 — remaining failures: 5 must-pass cases the parser wrongly rejects (real bugs: LX3P mapping values; 9MMW missing comma in flow; DFF7 flowMappingEnd; M2N8/01 blockMappingStart; Q9WF multi-root), 32 "stream mismatch", and 10 must-fail cases we wrongly parse (LHL4/QB6E/QLJ7/U99R, Y79Y/004-009). Next target: the must-pass rejected cases.
 - **Blocked on:** nothing.
 
 ## Starting pass count (M0 baseline)
@@ -51,6 +52,7 @@
   (b) 6FWR/H2RW/L24T/00 (via narrow whitespace-preservation fix): vendored oracle expects blank-line content beyond baseIndent preserved as spaces; spec example 8_8 (identical input) expects `"literal\n\n\ntext\n"` — the two contradict. Reverted to keep spec; 3 entries removed in the attempt were restored. Recommend picking the vendored oracle (conformance source of truth) and reconciling spec examples in a maintainer decision.
 
 ## Log
+- 2026-12-10: M2 — scanner: in flow context a `:` at the start of a line (only blanks before it) is a value indicator even when not followed by a blank/break/flow-indicator (`{ "foo"\n  :bar }` → key `foo`, value `bar`; 5MUD/K3WX); conformance 353 → 355/402; removed 5MUD/K3WX; added 1 ScannerTest (58MP/DBG4 non-regression); check.sh green.
 - 2026-12-10: M2 — scanner anchor/alias name is a run of non-blank, non-break, non-flow-indicator characters (`:` and `?` are part of the name; 2SXE/W5VH/Y2GN); conformance 350 → 353/402; removed 2SXE/W5VH/Y2GN; added 1 ScannerTest; check.sh green; pushed `2e2c693`.
 - 2026-12-09: M2 — scanner treats a tab in the indentation region of a plain-scalar continuation line as foldable whitespace (NB6Z/UV7Q/HS5T); conformance 347 → 350/402; removed NB6Z/UV7Q/HS5T; added 1 ScannerTest; corrected spec-example 7_12 to the oracle; check.sh green.
 - 2026-12-09: M2 — scanner tag body stops at a flow indicator in flow context (WZ62); conformance 346 → 347/402; removed WZ62; added 3 ScannerTests; corrected spec-example 7_2 to the oracle; check.sh green.

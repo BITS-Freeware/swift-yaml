@@ -499,7 +499,26 @@ public final class Scanner {
         // In flow context, a `:` immediately followed by a flow indicator is
         // also a value indicator (e.g. `a:,` or `a:]`).
         if flowLevel > 0 && ",[]{}".contains(n) { return true }
+        // In flow context, a `:` at the start of a line (all characters from
+        // the line start to the `:` are blanks) is a value indicator even
+        // when it is not followed by a blank/break/flow-indicator — e.g.
+        // `{ "foo"\n  :bar }` has key `foo` and value `bar`. libyaml treats a
+        // `:` at the start of a line as a value indicator in flow.
+        if flowLevel > 0 && isAtStartOfLine() { return true }
         return false
+    }
+
+    /// Whether the cursor is at the start of a line: every character from the
+    /// beginning of the current line up to (but not including) the cursor is
+    /// a blank. Returns true at the very start of input.
+    private func isAtStartOfLine() -> Bool {
+        var i = 1
+        while let c = reader.peek(-i) {
+            if c == "\n" || c == "\r" { return true }
+            if c != " " && c != "\t" { return false }
+            i += 1
+        }
+        return true
     }
 
     private func fetchDocumentIndicator(_ kind: Token) throws {

@@ -29,14 +29,11 @@ K858  — stream mismatch
 L24T/00  — stream mismatch
 L24T/01  — stream mismatch
 LHL4  — expected failure but parsed
-LX3P  — rejected: ScannerError(message: "mapping values are not allowed here", line: 1, column: 7, byteOffset: 6)
-M2N8/01  — rejected: unexpected token: blockMappingStart
 NAT4  — stream mismatch
 NP9H  — stream mismatch
 P2AD  — stream mismatch
 PRH3  — stream mismatch
 Q8AD  — stream mismatch
-Q9WF  — stream mismatch
 QB6E  — expected failure but parsed
 QLJ7  — expected failure but parsed
 R4YG  — stream mismatch

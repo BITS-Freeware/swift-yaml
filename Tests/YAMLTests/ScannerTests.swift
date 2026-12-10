@@ -281,6 +281,21 @@ final class ScannerTests: XCTestCase {
                         .flowMappingEnd])
     }
 
+    func testFlowCollectionAsKey() throws {
+        // A flow collection used as a mapping key: the whole collection is the
+        // key, so its value indicator must be scanned even though the scanner
+        // is inside the collection when the key is saved (LX3P).
+        XCTAssertEqual(try body("[flow]: block"),
+                       [.blockMappingStart,
+                        .key,
+                        .flowSequenceStart,
+                        .scalar(value: "flow", style: .plain),
+                        .flowSequenceEnd,
+                        .value,
+                        .scalar(value: "block", style: .plain),
+                        .blockEnd])
+    }
+
     func testEmptyAnchorIsError() {
         assertError("& foo")
     }

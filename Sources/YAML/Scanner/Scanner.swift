@@ -115,12 +115,17 @@ public final class Scanner {
         }
     }
 
-    /// Whether more tokens must be fetched: the next token to be consumed is
-    /// a pending simple key, so the value indicator must be scanned to insert
-    /// the KEY token before the key scalar is consumed.
+    /// Whether more tokens must be fetched: a pending simple key's first token
+    /// is still in the buffer (not yet consumed), so the value indicator must
+    /// be scanned to insert the KEY token before the key token is consumed.
+    /// This must hold for a key at *any* flow level, not just the current one:
+    /// a flow collection used as a key (e.g. `[flow]: block`) saves its key at
+    /// the outer level while the scanner is inside the collection.
     private func needMoreTokens() -> Bool {
-        guard let key = possibleSimpleKeys[flowLevel] else { return false }
-        return key.tokenNumber <= tokensParsed + tokens.count
+        for key in possibleSimpleKeys.values where key.tokenNumber >= tokensParsed {
+            return true
+        }
+        return false
     }
 
     /// Increase the block indentation if the column is greater than the
@@ -288,6 +293,10 @@ public final class Scanner {
         }
         switch c {
         case "[":
+            // The whole flow collection may be a simple key at the outer
+            // level (e.g. `[flow]: block`), so record a possible simple key
+            // before entering the collection.
+            try savePossibleSimpleKey()
             let contentCol = lineContentColumn ?? reader.column
             let bracketCol = reader.column
             reader.advance()
@@ -297,6 +306,10 @@ public final class Scanner {
             simpleKeysAllowed = true
             tokens.append(.flowSequenceStart)
         case "{":
+            // The whole flow collection may be a simple key at the outer
+            // level (e.g. `{a: b}: c`), so record a possible simple key
+            // before entering the collection.
+            try savePossibleSimpleKey()
             let contentCol = lineContentColumn ?? reader.column
             let bracketCol = reader.column
             reader.advance()

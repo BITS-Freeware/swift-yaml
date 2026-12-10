@@ -232,8 +232,13 @@ func testSpecExample6_11_multi_line_comments() throws {
 // MARK: - spec-example-6-12-separation-spaces
 func testSpecExample6_12_separation_spaces() throws {
     let input = "{ first: Sammy, last: Sosa }:\n# Statistics:\n  hr:  # Home runs\n     65\n  avg: # Average\n   0.278\n"
+    // A flow mapping used as a key: the outer block mapping's key is the flow
+    // mapping, and its value is the indented block mapping. (Conformance
+    // case Q9WF, whose input is identical, is the oracle.)
     XCTAssertEqual(try body(input),
-                       [.flowMappingStart,
+                       [.blockMappingStart,
+                       .key,
+                       .flowMappingStart,
                        .key,
                        .scalar(value: "first", style: .plain),
                        .value,
@@ -244,9 +249,7 @@ func testSpecExample6_12_separation_spaces() throws {
                        .value,
                        .scalar(value: "Sosa", style: .plain),
                        .flowMappingEnd,
-                       .blockMappingStart,
                        .value,
-                       .blockEnd,
                        .blockMappingStart,
                        .key,
                        .scalar(value: "hr", style: .plain),
@@ -256,6 +259,7 @@ func testSpecExample6_12_separation_spaces() throws {
                        .scalar(value: "avg", style: .plain),
                        .value,
                        .scalar(value: "0.278", style: .plain),
+                       .blockEnd,
                        .blockEnd]
     )
 }

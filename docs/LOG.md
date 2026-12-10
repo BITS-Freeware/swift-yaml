@@ -3,6 +3,18 @@
 Older status log lines, moved out of `STATUS.md` to keep it short. Newest
 first.
 
+- 2026-12-08: M2 — parser: reject anchor/tag attached to an alias (SR86/SU74). Conformance 319 → 321/402; expected-failures.txt shrunk by 2.
+- 2026-12-08: M2 — parser: reject missing comma in flow mapping (T833). Conformance 318 → 319/402; expected-failures.txt shrunk by 1.
+- 2026-12-08: M2 — scanner: reject a block mapping whose first key is on the `---` line (9KBC/CXX2). Conformance 316 → 318/402; expected-failures.txt shrunk by 2.
+- 2026-12-07: M2 — parser: reject missing comma in flow sequence (CML9). Conformance 316/402; expected-failures.txt shrunk by 1.
+- 2026-12-07: M2 — scanner: stale flow-level simple keys preserved across line breaks; rejected at `case ":"` else-branch when they don't share the current line. DK4H and ZXT5 reject; conformance 315/402; expected-failures.txt shrunk by 2.
+- 2026-12-07: M2 — parser: %TAG directives scoped to the whole stream (not per document); conformance 312/402; pushed `06323ac`; scanner rejects content on block-scalar header line (S4GJ now rejects); pushed `8c71dbf`.
+- 2026-12-07: M2 — scanner: tab in indentation region in folded quoted scalars rejected only when no blank line separated the content lines (DK95/01 rejects; 7A4E/7.6/7.9/DK95/02/08/3RLN/4ZYM/5GBF parse; fold branch tracks sawBlankLine across folds). Conformance 313/402; expected-failures.txt shrunk by 1 (DK95/01 entry removed). check.sh green.
+- 2026-12-06: M2 — scanner rejects comment without whitespace after block scalar indicator; conformance 306/402; expected-failures.txt synced (X4QW fixed); committed `3a9900b`.
+- 2026-12-06: M2 — reverted trailing flow-entry separator rejection (regression on 5KJE/UDR7); restored `expected-failures.txt` to include 9JBA/CTN5/CVW2; conformance 302/402; check.sh green; committed `e788c3d`.
+- 2026-12-06: M2 — parser: reject a document with more than one root node (BS4K/C2SP/KS4U). Conformance 299 → 302 of 402; expected-failures.txt shrunk by 3; check.sh green; committed `82a7a12`.
+- 2026-12-06: M2 — scanner: quoted scalars terminated by a document indicator now reject (5TRB, 9MQT/01, RXY3). Conformance 296 → 299 of 402; expected-failures.txt shrunk by 3; check.sh green; committed `8fed087`.
+- 2026-12-05: M2 — parser: pre-consumed anchor/tag passed into parseNode via preAnchor/preTag params; empty anchor/tag entries in block sequences emit an empty plain scalar (FH7J/PW8X/57H4/W42U/6PBE/S3PD/SKE5/F2C7 fixed). Conformance 275 → 278 of 402; pushed `3f9b2dd`.
 - 2026-12-08: M2 — fixed 4MUZ fix properly: track flowKinds stack; stale keys
   allowed in flow mappings, rejected in flow sequences. Conformance 336 →
   343/402; removed 4MUZ/00/01/02, 9SA2, NJ66, UT92, VJP3/01.

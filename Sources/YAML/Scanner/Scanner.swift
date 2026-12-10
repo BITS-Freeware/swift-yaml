@@ -518,6 +518,17 @@ public final class Scanner {
         // `{ "foo"\n  :bar }` has key `foo` and value `bar`. libyaml treats a
         // `:` at the start of a line as a value indicator in flow.
         if flowLevel > 0 && isAtStartOfLine() { return true }
+        // In flow context, a `:` immediately preceded by a closing quote or a
+        // flow indicator is a value indicator: a plain scalar cannot end with
+        // a quote, so the `:` is a separator, not part of a scalar. e.g.
+        // `[ "JSON like":adjacent ]` has key `"JSON like"` and value `adjacent`.
+        if flowLevel > 0 {
+            if let prev = reader.peek(-1) {
+                if prev == "\"" || prev == "'" || prev == "]" || prev == "}" {
+                    return true
+                }
+            }
+        }
         return false
     }
 

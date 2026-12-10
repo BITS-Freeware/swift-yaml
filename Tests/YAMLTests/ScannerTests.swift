@@ -296,6 +296,51 @@ final class ScannerTests: XCTestCase {
                         .blockEnd])
     }
 
+    func testValueIndicatorAfterClosingQuoteInFlow() throws {
+        // In flow context, a `:` immediately preceded by a closing quote is a
+        // value indicator: a plain scalar cannot end with a quote, so the `:`
+        // is a separator (9MMW, 5T43, C2DT).
+        XCTAssertEqual(try body("- [ \"JSON like\":adjacent ]"),
+                       [.blockSequenceStart,
+                        .blockEntry,
+                        .flowSequenceStart,
+                        .key,
+                        .scalar(value: "JSON like", style: .doubleQuoted),
+                        .value,
+                        .scalar(value: "adjacent", style: .plain),
+                        .flowSequenceEnd,
+                        .blockEnd])
+        // A `:` preceded by a flow indicator is also a value indicator
+        // (9MMW: `{JSON: like}:adjacent`).
+        XCTAssertEqual(try body("- [ {JSON: like}:adjacent ]"),
+                       [.blockSequenceStart,
+                        .blockEntry,
+                        .flowSequenceStart,
+                        .key,
+                        .flowMappingStart,
+                        .key,
+                        .scalar(value: "JSON", style: .plain),
+                        .value,
+                        .scalar(value: "like", style: .plain),
+                        .flowMappingEnd,
+                        .value,
+                        .scalar(value: "adjacent", style: .plain),
+                        .flowSequenceEnd,
+                        .blockEnd])
+        // A `:` preceded by `:` is NOT a value indicator and stays part of a
+        // plain scalar (5T43: `"key"::value` → key `"key"`, value `:value`).
+        XCTAssertEqual(try body("- { \"key\"::value }"),
+                       [.blockSequenceStart,
+                        .blockEntry,
+                        .flowMappingStart,
+                        .key,
+                        .scalar(value: "key", style: .doubleQuoted),
+                        .value,
+                        .scalar(value: ":value", style: .plain),
+                        .flowMappingEnd,
+                        .blockEnd])
+    }
+
     func testEmptyAnchorIsError() {
         assertError("& foo")
     }

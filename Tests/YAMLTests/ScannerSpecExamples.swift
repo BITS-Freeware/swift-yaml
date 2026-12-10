@@ -761,10 +761,14 @@ func testSpecExample7_16_flow_mapping_entries() throws {
 // MARK: - spec-example-7-18-flow-mapping-adjacent-values
 func testSpecExample7_18_flow_mapping_adjacent_values() throws {
     let input = "{\n\"adjacent\":value,\n\"readable\": value,\n\"empty\":\n}\n"
+    // A `:` immediately after a closing quote is a value indicator, so
+    // `"adjacent":value` is key `"adjacent"` with value `value` (C2DT oracle).
     XCTAssertEqual(try body(input),
                        [.flowMappingStart,
+                       .key,
                        .scalar(value: "adjacent", style: .doubleQuoted),
-                       .scalar(value: ":value", style: .plain),
+                       .value,
+                       .scalar(value: "value", style: .plain),
                        .flowEntry,
                        .key,
                        .scalar(value: "readable", style: .doubleQuoted),

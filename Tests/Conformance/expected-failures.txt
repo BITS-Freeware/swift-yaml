@@ -6,14 +6,11 @@
 
 4QFQ  — stream mismatch
 4WA9  — stream mismatch
-5T43  — rejected: unexpected token: scalar(value: "key", style: YAML.ScalarStyle.doubleQuoted)
 6FWR  — stream mismatch
 6WPF  — stream mismatch
 7A4E  — stream mismatch
 7T8X  — stream mismatch
-9MMW  — stream mismatch
 9TFX  — stream mismatch
-C2DT  — rejected: unexpected token: scalar(value: "adjacent", style: YAML.ScalarStyle.doubleQuoted)
 DE56/01  — stream mismatch
 DE56/03  — stream mismatch
 DE56/04  — stream mismatch

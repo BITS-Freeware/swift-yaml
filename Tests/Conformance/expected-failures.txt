@@ -8,7 +8,6 @@
 6FWR  — stream mismatch
 7T8X  — stream mismatch
 DWX9  — stream mismatch
-G4RS  — stream mismatch
 H2RW  — stream mismatch
 L24T/00  — stream mismatch
 L24T/01  — stream mismatch

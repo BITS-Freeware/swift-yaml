@@ -82,17 +82,22 @@ extension Event {
     /// Escape a scalar value the way the upstream generator does:
     /// backslash, tab, CR, LF and backspace become two-character escapes;
     /// everything else is verbatim.
+    ///
+    /// Iterates `unicodeScalars`, not `Character`s: Swift groups a CRLF
+    /// (`\r\n`) into a single grapheme cluster that equals neither `"\r"`
+    /// nor `"\n"`, so a `Character`-based switch would append it verbatim
+    /// and leave the CR/LF unescaped.
     private func escape(_ value: String) -> String {
         var out = ""
-        out.reserveCapacity(value.count)
-        for ch in value {
-            switch ch {
-            case "\\": out += "\\\\"
-            case "\t": out += "\\t"
-            case "\r": out += "\\r"
-            case "\n": out += "\\n"
-            case "\u{08}": out += "\\b"
-            default: out.append(ch)
+        out.reserveCapacity(value.unicodeScalars.count)
+        for scalar in value.unicodeScalars {
+            switch scalar.value {
+            case 0x5C: out += "\\\\"
+            case 0x09: out += "\\t"
+            case 0x0D: out += "\\r"
+            case 0x0A: out += "\\n"
+            case 0x08: out += "\\b"
+            default: out.unicodeScalars.append(scalar)
             }
         }
         return out

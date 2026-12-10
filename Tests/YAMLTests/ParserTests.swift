@@ -111,4 +111,21 @@ final class ParserTests: XCTestCase {
             .streamEnd,
         ])
     }
+
+    /// A scalar whose value contains a CRLF must render with the CR and LF
+    /// escaped separately. Swift groups `\r\n` into a single grapheme cluster
+    /// that equals neither `"\r"` nor `"\n"`, so a `Character`-based escape
+    /// would append it verbatim and leave the CR/LF unescaped (G4RS).
+    func testCRLFInScalarValueIsEscaped() {
+        let e = Event.scalar(style: .doubleQuoted, value: "\r\n is \r\n", anchor: nil, tag: nil)
+        XCTAssertEqual(e.line, "=VAL \"\\r\\n is \\r\\n")
+    }
+
+    /// A standalone LF (its own grapheme) is escaped too, and a CR is
+    /// escaped on its own. The `test.event` format uses a single opening
+    /// quote marker with no closing quote.
+    func testStandaloneAndTrailingLineBreaksAreEscaped() {
+        let e = Event.scalar(style: .doubleQuoted, value: "a\nb\rc", anchor: nil, tag: nil)
+        XCTAssertEqual(e.line, "=VAL \"a\\nb\\rc")
+    }
 }

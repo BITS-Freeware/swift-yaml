@@ -6,6 +6,10 @@ first.
 - 2026-12-08: M2 — fixed 4MUZ fix properly: track flowKinds stack; stale keys
   allowed in flow mappings, rejected in flow sequences. Conformance 336 →
   343/402; removed 4MUZ/00/01/02, 9SA2, NJ66, UT92, VJP3/01.
+- 2026-12-06: M2 — scanner rejects comment without whitespace after block
+  scalar indicator; conformance 306/402; pushed `3a9900b`.
+- 2026-12-06: M2 — duplicate version directive rejected; conformance 306/402;
+  pushed `b91e96b`.
 - 2026-12-06: M2 — parser rejected multi-root documents; conformance 299 →
   302/402; expected-failures.txt shrunk by 3; check.sh green; pushed `82a7a12`.
 - 2026-12-06: M2 — reverted trailing flow-entry separator rejection; conformance

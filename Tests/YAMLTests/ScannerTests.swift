@@ -261,6 +261,37 @@ final class ScannerTests: XCTestCase {
                        [.tag(handle: nil, suffix: "tag:example.com,2000:foo")])
     }
 
+    func testTagBodyStopsAtFlowIndicatorInFlowContext() throws {
+        // In flow context the tag body stops at a comma, so `!!str,` is a tag
+        // followed by a flow entry (not a tag whose suffix is `str,`).
+        XCTAssertEqual(try body("{!!str, x}"),
+                       [.flowMappingStart,
+                        .tag(handle: "!!", suffix: "str"),
+                        .flowEntry,
+                        .scalar(value: "x", style: .plain),
+                        .flowMappingEnd])
+    }
+
+    func testTagAsFlowKeyStopsAtFlowIndicator() throws {
+        // A tag used as a flow-mapping key (space before the colon): the body
+        // stops at the comma, so the key is the tag and the value follows.
+        XCTAssertEqual(try body("{!!str : bar}"),
+                       [.flowMappingStart,
+                        .key,
+                        .tag(handle: "!!", suffix: "str"),
+                        .value,
+                        .scalar(value: "bar", style: .plain),
+                        .flowMappingEnd])
+    }
+
+    func testTagBodyKeepsFlowIndicatorInBlockContext() throws {
+        // In block context a tag may contain a comma (e.g. a date-like suffix);
+        // the body is only terminated by whitespace.
+        XCTAssertEqual(try body("!!str,2001 foo"),
+                       [.tag(handle: "!!", suffix: "str,2001"),
+                        .scalar(value: "foo", style: .plain)])
+    }
+
     // MARK: - Flow collections (chapter 6)
 
     func testFlowSequence() throws {

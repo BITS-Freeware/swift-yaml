@@ -367,10 +367,13 @@ extension Scanner {
             tokens.append(.tag(handle: nil, suffix: uri))
             return
         }
-        // Read the tag body (handle and/or suffix).
+        // Read the tag body (handle and/or suffix). In flow context the body
+        // also stops at a flow indicator (`,` `]` `}`), matching the plain
+        // scalar rule; in block context a tag may contain those characters.
         var body = ""
         while let c = reader.peek() {
             if reader.isBlankOrBreak(c) { break }
+            if flowLevel > 0 && (c == "," || c == "]" || c == "}") { break }
             body.append(c)
             reader.advance()
         }

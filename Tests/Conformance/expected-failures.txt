@@ -13,11 +13,9 @@
 6WPF  — stream mismatch
 7A4E  — stream mismatch
 7T8X  — stream mismatch
-9KAX  — rejected: unexpected token: anchor(anchor: "a2")
 9MMW  — stream mismatch
 9TFX  — stream mismatch
 C2DT  — rejected: unexpected token: scalar(value: "adjacent", style: YAML.ScalarStyle.doubleQuoted)
-CUP7  — rejected: unexpected token: anchor(anchor: "anchor")
 DE56/01  — stream mismatch
 DE56/03  — stream mismatch
 DE56/04  — stream mismatch
@@ -26,7 +24,6 @@ DFF7  — rejected: unexpected token: flowMappingEnd
 DWX9  — stream mismatch
 G4RS  — stream mismatch
 H2RW  — stream mismatch
-HMQ5  — rejected: unexpected token: anchor(anchor: "a1")
 HS5T  — stream mismatch
 JEF9/00  — stream mismatch
 JEF9/01  — stream mismatch

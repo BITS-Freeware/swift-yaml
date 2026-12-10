@@ -150,25 +150,10 @@ public final class Parser {
     ///   `blockMappingStart` / `blockSequenceStart` / `flowMappingStart` /
     ///   `flowSequenceStart` and its matching end.
     private func parseNode(into events: inout [Event], anchor preAnchor: String? = nil, tag preTag: String? = nil) throws {
-        var anchor = preAnchor
-        var tag = preTag
-
-        if preAnchor == nil {
-            // Optional anchor.
-            if case .anchor(let a) = peek() {
-                anchor = a
-                advance()
-            }
-        }
-        if preTag == nil {
-            // Optional tag.
-            if case .tag = peek() {
-                if case .tag(let handle, let suffix) = peek() {
-                    tag = resolveTag(handle: handle, suffix: suffix)
-                }
-                advance()
-            }
-        }
+        // Optional anchor and tag, in either order. The scanner emits them in
+        // source order, so `!!str &a` yields a tag token before the anchor
+        // token; the spec allows both orderings.
+        let (anchor, tag) = readAnchorTag(preAnchor: preAnchor, preTag: preTag)
 
         // An anchor or tag attached to an alias is invalid: the anchor
         // and tag refer to the referenced node, not to the alias itself.
@@ -616,6 +601,29 @@ public final class Parser {
 
     private func advance() {
         index += 1
+    }
+
+    /// Read an optional anchor and tag token in either order, respecting any
+    /// pre-supplied values (a caller that already consumed one of the two
+    /// passes it as `preAnchor` / `preTag`). Returns the resolved `(anchor,
+    /// tag)` pair. The scanner emits these in source order, so a tag may
+    /// precede the anchor; the spec allows both orderings.
+    private func readAnchorTag(preAnchor: String?, preTag: String?) -> (String?, String?) {
+        var anchor = preAnchor
+        var tag = preTag
+        // Read up to one anchor and one tag, in either order.
+        for _ in 0..<2 {
+            if anchor == nil, case .anchor(let a) = peek() {
+                anchor = a
+                advance()
+            } else if tag == nil, case .tag(let handle, let suffix) = peek() {
+                tag = resolveTag(handle: handle, suffix: suffix)
+                advance()
+            } else {
+                break
+            }
+        }
+        return (anchor, tag)
     }
 
     /// Whether a token can begin a node (as opposed to being a structural

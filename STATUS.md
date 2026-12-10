@@ -51,6 +51,7 @@
   (b) 6FWR/H2RW/L24T/00 (via narrow whitespace-preservation fix): vendored oracle expects blank-line content beyond baseIndent preserved as spaces; spec example 8_8 (identical input) expects `"literal\n\n\ntext\n"` — the two contradict. Reverted to keep spec; 3 entries removed in the attempt were restored. Recommend picking the vendored oracle (conformance source of truth) and reconciling spec examples in a maintainer decision.
 
 ## Log
+- 2026-12-10: M2 — scanner anchor/alias name is a run of non-blank, non-break, non-flow-indicator characters (`:` and `?` are part of the name; 2SXE/W5VH/Y2GN); conformance 350 → 353/402; removed 2SXE/W5VH/Y2GN; added 1 ScannerTest; check.sh green; pushed `2e2c693`.
 - 2026-12-09: M2 — scanner treats a tab in the indentation region of a plain-scalar continuation line as foldable whitespace (NB6Z/UV7Q/HS5T); conformance 347 → 350/402; removed NB6Z/UV7Q/HS5T; added 1 ScannerTest; corrected spec-example 7_12 to the oracle; check.sh green.
 - 2026-12-09: M2 — scanner tag body stops at a flow indicator in flow context (WZ62); conformance 346 → 347/402; removed WZ62; added 3 ScannerTests; corrected spec-example 7_2 to the oracle; check.sh green.
 - 2026-12-09: M2 — parser accepts anchor and tag in either order (scanner emits source order; `!!str &a` → tag before anchor); conformance 343 → 346/402; removed 9KAX, CUP7, HMQ5; added ParserTests (6); check.sh green.

@@ -3,6 +3,13 @@
 Older status log lines, moved out of `STATUS.md` to keep it short. Newest
 first.
 
+- 2026-12-09: M2 — scanner: a tab in the indentation region of a plain-scalar continuation line is foldable whitespace, not content (NB6Z/UV7Q/HS5T). Conformance 347 → 350/402; removed NB6Z/UV7Q/HS5T; added 1 ScannerTest; corrected spec-example 7_12 to the oracle.
+- 2026-12-09: M2 — scanner: tag body stops at a flow indicator (`,` `]` `}`) in flow context, matching the plain-scalar rule (WZ62: `!!str,` was swallowing the comma into the suffix). Conformance 346 → 347/402; removed WZ62; added 3 ScannerTests; corrected spec-example 7_2 to the oracle.
+- 2026-12-09: M2 — parser: accept anchor and tag in either order (the scanner emits them in source order, so `!!str &a` yields a tag token before the anchor; the spec allows both). Conformance 343 → 346/402; removed 9KAX, CUP7, HMQ5; added ParserTests (6 cases).
+- 2026-12-08: M2 — scanner: allow stale simple keys across line breaks in flow mappings (track flow-kind stack; reject stale keys only in flow sequences). Conformance 336 → 343/402; removed 4MUZ/00/01/02, 9SA2, NJ66, UT92, VJP3/01.
+- 2026-12-08: M2 — parser: decode %XX percent escapes in tag suffixes (6CK3). Conformance 332 → 333/402; removed 6CK3.
+- 2026-12-08: M2 — scanner: preserve leading blank lines in a folded block scalar's content (F6MC). Conformance 321 → 331 → 332/402; removed 9DXL, DK95/07, MUS6/02-06, PUW8, 6XDY, 6ZKB, F6MC.
+- 2026-12-08: M2 — parser: empty explicit document now emits an empty plain-scalar root (was: docStart then docEnd with no root). Conformance 321 → 331/402; removed entries 9DXL, DK95/07, MUS6/02-06, PUW8, 6XDY, 6ZKB. Earlier narrow blank-line fix reverted (regressed spec 8_8).
 - 2026-12-08: M2 — parser: reject anchor/tag attached to an alias (SR86/SU74). Conformance 319 → 321/402; expected-failures.txt shrunk by 2.
 - 2026-12-08: M2 — parser: reject missing comma in flow mapping (T833). Conformance 318 → 319/402; expected-failures.txt shrunk by 1.
 - 2026-12-08: M2 — scanner: reject a block mapping whose first key is on the `---` line (9KBC/CXX2). Conformance 316 → 318/402; expected-failures.txt shrunk by 2.

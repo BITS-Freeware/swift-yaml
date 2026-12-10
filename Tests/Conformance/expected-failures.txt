@@ -15,7 +15,6 @@ DE56/01  — stream mismatch
 DE56/03  — stream mismatch
 DE56/04  — stream mismatch
 DE56/05  — stream mismatch
-DFF7  — rejected: unexpected token: flowMappingEnd
 DWX9  — stream mismatch
 G4RS  — stream mismatch
 H2RW  — stream mismatch

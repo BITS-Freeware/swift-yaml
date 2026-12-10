@@ -91,4 +91,24 @@ final class ParserTests: XCTestCase {
             .streamEnd,
         ])
     }
+
+    /// A bare `?` (explicit key indicator with no key and no value) in a flow
+    /// mapping yields an empty key and an empty value (DFF7).
+    func testBareExplicitKeyInFlowMapping() throws {
+        let e = try events("{\n? explicit: entry,\nimplicit: entry,\n?\n}\n")
+        XCTAssertEqual(e, [
+            .streamStart,
+            .documentStart(explicit: false),
+            .mappingStart(flow: true, anchor: nil, tag: nil),
+            .scalar(style: .plain, value: "explicit", anchor: nil, tag: nil),
+            .scalar(style: .plain, value: "entry", anchor: nil, tag: nil),
+            .scalar(style: .plain, value: "implicit", anchor: nil, tag: nil),
+            .scalar(style: .plain, value: "entry", anchor: nil, tag: nil),
+            .scalar(style: .plain, value: "", anchor: nil, tag: nil),
+            .scalar(style: .plain, value: "", anchor: nil, tag: nil),
+            .mappingEnd,
+            .documentEnd(explicit: false),
+            .streamEnd,
+        ])
+    }
 }

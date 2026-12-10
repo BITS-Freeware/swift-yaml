@@ -294,7 +294,14 @@ public final class Parser {
             }
             if case .key = token {
                 advance()
-                try parseNode(into: &events)
+                // The key node. If the next token is not a node start
+                // (e.g. `flowMappingEnd` after a bare `?`, or `value`
+                // after `? :`), the key is an empty plain scalar.
+                if let next = peek(), isNodeStart(next) {
+                    try parseNode(into: &events)
+                } else {
+                    events.append(.scalar(style: .plain, value: "", anchor: nil, tag: nil))
+                }
                 if case .value = peek() {
                     advance()
                     if let next = peek(), isNodeStart(next) {

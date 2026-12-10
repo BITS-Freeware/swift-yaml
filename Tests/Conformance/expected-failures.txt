@@ -11,7 +11,6 @@ DWX9  — stream mismatch
 H2RW  — stream mismatch
 L24T/00  — stream mismatch
 L24T/01  — stream mismatch
-LHL4  — expected failure but parsed
 QB6E  — expected failure but parsed
 QLJ7  — expected failure but parsed
 R4YG  — stream mismatch

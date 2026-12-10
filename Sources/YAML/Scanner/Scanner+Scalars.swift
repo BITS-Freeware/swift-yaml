@@ -408,13 +408,26 @@ extension Scanner {
         // applies and the whole body is the suffix: `!foo` → handle `!`,
         // suffix `foo`; `!` alone → handle `!`, empty suffix. (A verbatim
         // `!<uri>` tag is handled above and keeps `handle: nil`.)
+        let (handle, suffix): (String, String)
         if let bang = body.firstIndex(of: "!") {
-            let handle = "!" + String(body[body.startIndex...bang])
-            let suffix = String(body[body.index(after: bang)...])
-            tokens.append(.tag(handle: handle, suffix: suffix))
+            handle = "!" + String(body[body.startIndex...bang])
+            suffix = String(body[body.index(after: bang)...])
         } else {
-            tokens.append(.tag(handle: "!", suffix: body))
+            handle = "!"
+            suffix = body
         }
+        // The suffix is a URI (spec 6.5.1). A non-empty suffix must consist
+        // only of URI characters; a character outside that set (for example
+        // `{` or `}`) is not a valid tag, so scanning fails. An empty suffix
+        // (a bare handle such as `!` or `!!`) is allowed.
+        if !suffix.isEmpty {
+            for c in suffix where !c.isTagUriChar {
+                throw scannerError(
+                    "found a character that cannot appear in a tag suffix",
+                    line: startLine, column: startCol, offset: startOffset)
+            }
+        }
+        tokens.append(.tag(handle: handle, suffix: suffix))
     }
 
     /// Fetch a block scalar (`|` or `>`).
@@ -688,5 +701,13 @@ extension Scanner {
 extension Character {
     var isHexDigit: Bool {
         "0123456789abcdefABCDEF".contains(self)
+    }
+
+    /// Whether the character may appear in a tag suffix (a URI, spec 6.5.1).
+    /// The set is the URI characters the spec allows: alphanumerics plus
+    /// `-;/?:@&=+$,_.!~*'()[]%`. A character outside this set (for example
+    /// `{` or `}`) is not a valid tag suffix.
+    var isTagUriChar: Bool {
+        isNumber || isLetter || "-;/?:@&=+$,_.!~*'()[]%".contains(self)
     }
 }

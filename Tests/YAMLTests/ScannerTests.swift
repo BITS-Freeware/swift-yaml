@@ -477,6 +477,18 @@ final class ScannerTests: XCTestCase {
                         .scalar(value: "foo", style: .plain)])
     }
 
+    func testTagSuffixWithNonUriCharacterIsRejected() throws {
+        // LHL4: a tag suffix containing `{`/`}` is not a valid URI, so
+        // scanning must fail rather than produce a tag token.
+        assertError("---\n!invalid{}tag scalar\n")
+        // A suffix with a single non-URI character is rejected too.
+        assertError("!foo{bar\n")
+        // A valid suffix with only URI characters still parses.
+        XCTAssertEqual(try body("!foo,bar baz"),
+                       [.tag(handle: "!", suffix: "foo,bar"),
+                        .scalar(value: "baz", style: .plain)])
+    }
+
     // MARK: - Flow collections (chapter 6)
 
     func testFlowSequence() throws {

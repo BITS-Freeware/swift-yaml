@@ -128,4 +128,34 @@ final class ParserTests: XCTestCase {
         let e = Event.scalar(style: .doubleQuoted, value: "a\nb\rc", anchor: nil, tag: nil)
         XCTAssertEqual(e.line, "=VAL \"a\\nb\\rc")
     }
+
+    /// Directives are scoped to a single document (spec 9.1): a second
+    /// `%YAML` directive in a later document is legal, not a duplicate
+    /// (W4TN). Before the per-document reset the parser rejected it.
+    func testVersionDirectiveResetsPerDocument() throws {
+        let e = try events("%YAML 1.2\n--- |\nfoo\n...\n%YAML 1.2\n---\n# Empty\n...\n")
+        XCTAssertEqual(e, [
+            .streamStart,
+            .documentStart(explicit: true),
+            .scalar(style: .literal, value: "foo\n", anchor: nil, tag: nil),
+            .documentEnd(explicit: true),
+            .documentStart(explicit: true),
+            .scalar(style: .plain, value: "", anchor: nil, tag: nil),
+            .documentEnd(explicit: true),
+            .streamEnd,
+        ])
+    }
+
+    /// A block scalar stops at a document-end marker (`...`) at the block's
+    /// indent; the marker is not consumed as scalar content (W4TN).
+    func testBlockScalarStopsAtDocumentEndMarker() throws {
+        let e = try events("--- |\nfoo\n...\n")
+        XCTAssertEqual(e, [
+            .streamStart,
+            .documentStart(explicit: true),
+            .scalar(style: .literal, value: "foo\n", anchor: nil, tag: nil),
+            .documentEnd(explicit: true),
+            .streamEnd,
+        ])
+    }
 }

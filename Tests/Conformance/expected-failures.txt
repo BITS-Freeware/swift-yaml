@@ -16,7 +16,6 @@ QLJ7  — expected failure but parsed
 R4YG  — stream mismatch
 T26H  — stream mismatch
 U99R  — expected failure but parsed
-W4TN  — stream mismatch
 Y79Y/004  — expected failure but parsed
 Y79Y/005  — expected failure but parsed
 Y79Y/006  — expected failure but parsed

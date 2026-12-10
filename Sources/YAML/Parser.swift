@@ -51,6 +51,7 @@ public final class Parser {
                 if inDoc {
                     events.append(.documentEnd(explicit: false))
                     inDoc = false
+                    resetDirectives()
                 }
                 advance()
                 events.append(.streamEnd)
@@ -64,6 +65,8 @@ public final class Parser {
                 advance()
                 if inDoc {
                     events.append(.documentEnd(explicit: false))
+                    inDoc = false
+                    resetDirectives()
                 }
                 inDoc = true
                 documentSeen = true
@@ -84,6 +87,7 @@ public final class Parser {
                 if inDoc {
                     events.append(.documentEnd(explicit: true))
                     inDoc = false
+                    resetDirectives()
                 }
 
             case .versionDirective, .tagDirective:
@@ -631,6 +635,14 @@ public final class Parser {
             }
         }
         return (anchor, tag)
+    }
+
+    /// Reset the per-document directive state. Directives are scoped to a
+    /// single document (spec 9.1), so a new document starts with a clean
+    /// slate: no version directive seen, no `%TAG` prefixes.
+    private func resetDirectives() {
+        versionSeen = false
+        tagDirectives = [:]
     }
 
     /// Whether a token can begin a node (as opposed to being a structural

@@ -585,6 +585,34 @@ extension Scanner {
             if lineIndent < baseIndent! {
                 break
             }
+            // A document marker (--- or ...) at the block's indent ends the
+            // block; the marker is not part of the scalar content.
+            if lineIndent == baseIndent! {
+                var m = 0
+                var isDocMarker = false
+                if reader.peek(n) == "." {
+                    while m < 3 && reader.peek(n + m) == "." { m += 1 }
+                    if m == 3 {
+                        let after = reader.peek(n + 3)
+                        if after == nil || after == " " || after == "\t"
+                            || after == "\n" || after == "\r" {
+                            isDocMarker = true
+                        }
+                    }
+                } else if reader.peek(n) == "-" {
+                    while m < 3 && reader.peek(n + m) == "-" { m += 1 }
+                    if m == 3 {
+                        let after = reader.peek(n + 3)
+                        if after == nil || after == " " || after == "\t"
+                            || after == "\n" || after == "\r" {
+                            isDocMarker = true
+                        }
+                    }
+                }
+                if isDocMarker {
+                    break
+                }
+            }
             // Consume the line, stripping only the block's indentation so
             // that extra leading whitespace is preserved in the content.
             let toConsume = min(n, baseIndent!)

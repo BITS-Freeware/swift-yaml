@@ -230,6 +230,28 @@ final class ScannerTests: XCTestCase {
                        [.scalar(value: "\n", style: .literal)])
     }
 
+    func testContentlessBlockScalarEndsAtParentIndent() throws {
+        // A block scalar with no non-blank content line must end at the first
+        // non-blank line at or below the parent's indentation, so the
+        // following mapping keys are not swallowed (K858).
+        let input = "strip: >-\n\nclip: >\n\nkeep: |+\n\n"
+        XCTAssertEqual(try body(input),
+                       [.blockMappingStart,
+                        .key,
+                        .scalar(value: "strip", style: .plain),
+                        .value,
+                        .scalar(value: "", style: .folded),
+                        .key,
+                        .scalar(value: "clip", style: .plain),
+                        .value,
+                        .scalar(value: "", style: .folded),
+                        .key,
+                        .scalar(value: "keep", style: .plain),
+                        .value,
+                        .scalar(value: "\n", style: .literal),
+                        .blockEnd])
+    }
+
     func testLiteralBlockScalarPreservesBlankLines() throws {
         let input = "|\n  a\n\n  b\n"
         XCTAssertEqual(try body(input),

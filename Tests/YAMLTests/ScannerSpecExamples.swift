@@ -1261,13 +1261,23 @@ func testSpecExample8_5_chomping_trailing_lines() throws {
 
 // MARK: - spec-example-8-6-empty-scalar-chomping
 func testSpecExample8_6_empty_scalar_chomping() throws {
+    // Each block scalar has no non-blank content line, so each is empty;
+    // the keep-chomped one keeps its single trailing blank line.
     let input = "strip: >-\n\nclip: >\n\nkeep: |+\n\n"
     XCTAssertEqual(try body(input),
                        [.blockMappingStart,
                        .key,
                        .scalar(value: "strip", style: .plain),
                        .value,
-                       .scalar(value: "clip: >\nkeep: |+", style: .folded),
+                       .scalar(value: "", style: .folded),
+                       .key,
+                       .scalar(value: "clip", style: .plain),
+                       .value,
+                       .scalar(value: "", style: .folded),
+                       .key,
+                       .scalar(value: "keep", style: .plain),
+                       .value,
+                       .scalar(value: "\n", style: .literal),
                        .blockEnd]
     )
 }

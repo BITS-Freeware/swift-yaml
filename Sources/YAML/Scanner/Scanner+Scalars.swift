@@ -476,6 +476,9 @@ extension Scanner {
         // skipped; once detected, blank lines are captured as content.
         var baseIndent: Int? = explicitIndent
         var indentDetected = explicitIndent != nil
+        // The parent's indentation: a content-less block scalar (no non-blank
+        // line) ends at the first non-blank line at or below this column.
+        let parentIndent = indent
         var lines: [String] = []
         var skippedBlankIndent = 0
         var leadingBlanks = 0
@@ -546,6 +549,13 @@ extension Scanner {
                 if let explicit = explicitIndent {
                     baseIndent = max(explicit, lineIndent)
                 } else {
+                    // A block scalar with no explicit indent must be indented
+                    // more than the parent node. A first non-blank line at or
+                    // below the parent's indentation is not part of the block;
+                    // the block is empty and ends here.
+                    if lineIndent <= parentIndent {
+                        break
+                    }
                     baseIndent = lineIndent
                 }
                 if skippedBlankIndent > baseIndent! {

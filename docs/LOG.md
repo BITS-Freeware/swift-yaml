@@ -3,6 +3,26 @@
 Older status log lines, moved out of `STATUS.md` to keep it short. Newest
 first.
 
+- 2026-12-08: M2 — fixed 4MUZ fix properly: track flowKinds stack; stale keys
+  allowed in flow mappings, rejected in flow sequences. Conformance 336 →
+  343/402; removed 4MUZ/00/01/02, 9SA2, NJ66, UT92, VJP3/01.
+- 2026-12-06: M2 — parser rejected multi-root documents; conformance 299 →
+  302/402; expected-failures.txt shrunk by 3; check.sh green; pushed `82a7a12`.
+- 2026-12-06: M2 — reverted trailing flow-entry separator rejection; conformance
+  back to 302/402; expected-failures.txt restored to 97 entries; check.sh green;
+  committed `e788c3d`.
+- 2026-12-04: M2 — flow-mapping keys bare scalars/collections accepted;
+  fixed 8KB6, 9BXH, SBG9. Conformance 254 → 257/402; synced
+  `expected-failures.txt` (149 entries); all unit tests green; `check.sh`
+  green. Pushed `1992293`.
+- 2026-12-06: M2 — parser reset `tagDirectives` at document end; conformance 288 → 296/402; expected-failures.txt shrunk by 8; check.sh green; pushed `2296875`.
+- 2026-12-06: M2 — scanner: quoted scalars terminated by a document indicator reject; conformance 296 → 299/402; expected-failures.txt shrunk by 3; check.sh green; pushed `8fed087`.
+- 2026-12-05: M2 — parser anchor/tag pre-consumption fix; conformance 278/402; pushed `3f9b2dd`.
+- 2026-12-04: M2 — scanner drops plain-scalar trailing line breaks (before a
+  dedented line, comment, or EOF); fixed 5 conformance cases (4CQQ, J7VC,
+  JHB9, M5DY, P94K) and corrected the spec-6.11 unit test (input identical to
+  P94K). Conformance 249 → 254/402; synced `expected-failures.txt` (148
+  entries); all unit tests green; `check.sh` green. Pushed `97e0a83`.
 - 2026-12-04: M2 — added the event parser (`Parser.swift`), moved the event
   model into the library, added block-collection/`key` scanner tokens and
   spec-6.5.1 tag handles (decision 0002); added `Tools/Probe`. Conformance

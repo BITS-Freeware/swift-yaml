@@ -647,9 +647,10 @@ func testSpecExample7_11_plain_implicit_keys() throws {
 // MARK: - spec-example-7-12-plain-lines
 func testSpecExample7_12_plain_lines() throws {
     let input = "1st non-empty\n\n 2nd non-empty \n\t3rd non-empty\n"
+    // The tab on the 3rd line is in the indentation region, so it is
+    // foldable whitespace and the scalar continues (HS5T).
     XCTAssertEqual(try body(input),
-                       [.scalar(value: "1st non-empty\n2nd non-empty", style: .plain),
-                       .scalar(value: "3rd non-empty", style: .plain)]
+                       [.scalar(value: "1st non-empty\n2nd non-empty 3rd non-empty", style: .plain)]
     )
 }
 

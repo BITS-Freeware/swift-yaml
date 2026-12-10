@@ -58,6 +58,20 @@ final class ScannerTests: XCTestCase {
                        [.scalar(value: "foo", style: .plain)])
     }
 
+    func testPlainScalarTabInIndentationRegionIsFolded() throws {
+        // A tab in the indentation region of a continuation line is
+        // foldable whitespace, not content (NB6Z/UV7Q/HS5T). NB6Z's 4th
+        // line is whitespace-only (a blank line), so the fold there is a
+        // newline, not a space.
+        XCTAssertEqual(try body("key:\n  value\n  with\n  \t\n  tabs\n"),
+                       [.blockMappingStart,
+                        .key,
+                        .scalar(value: "key", style: .plain),
+                        .value,
+                        .scalar(value: "value with\ntabs", style: .plain),
+                        .blockEnd])
+    }
+
     func testPlainScalarStopsAtValueIndicator() throws {
         // `a: b` -> block mapping with key scalar, value indicator, value scalar.
         XCTAssertEqual(try body("a: b"),

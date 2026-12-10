@@ -24,7 +24,6 @@ DFF7  — rejected: unexpected token: flowMappingEnd
 DWX9  — stream mismatch
 G4RS  — stream mismatch
 H2RW  — stream mismatch
-HS5T  — stream mismatch
 JEF9/00  — stream mismatch
 JEF9/01  — stream mismatch
 JEF9/02  — stream mismatch
@@ -36,7 +35,6 @@ LHL4  — expected failure but parsed
 LX3P  — rejected: ScannerError(message: "mapping values are not allowed here", line: 1, column: 7, byteOffset: 6)
 M2N8/01  — rejected: unexpected token: blockMappingStart
 NAT4  — stream mismatch
-NB6Z  — rejected: unexpected token: scalar(value: "tabs", style: YAML.ScalarStyle.plain)
 NP9H  — stream mismatch
 P2AD  — stream mismatch
 PRH3  — stream mismatch
@@ -49,7 +47,6 @@ T26H  — stream mismatch
 T4YY  — stream mismatch
 TL85  — stream mismatch
 U99R  — expected failure but parsed
-UV7Q  — rejected: unexpected token: scalar(value: "x", style: YAML.ScalarStyle.plain)
 W4TN  — stream mismatch
 W5VH  — rejected: ScannerError(message: "empty anchor", line: 1, column: 4, byteOffset: 3)
 Y2GN  — stream mismatch

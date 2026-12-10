@@ -6,6 +6,10 @@ first.
 - 2026-12-08: M2 — fixed 4MUZ fix properly: track flowKinds stack; stale keys
   allowed in flow mappings, rejected in flow sequences. Conformance 336 →
   343/402; removed 4MUZ/00/01/02, 9SA2, NJ66, UT92, VJP3/01.
+- 2026-12-06: M2 — `%YAML` directive with comment not preceded by a blank
+  rejects; conformance 311/402; pushed `463d3dd`.
+- 2026-12-06: M2 — 3 must-fail cases now pass (CTN5/G5U8/YJV2); conformance
+  309/402; pushed `c035fc4`.
 - 2026-12-06: M2 — scanner rejects comment without whitespace after block
   scalar indicator; conformance 306/402; pushed `3a9900b`.
 - 2026-12-06: M2 — duplicate version directive rejected; conformance 306/402;

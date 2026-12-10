@@ -105,9 +105,10 @@ extension Scanner {
     /// The boolean reports whether the fold crossed a line boundary.
     private func scanPlainSpaces(minCol: Int) -> ([String], Bool) {
         var chunks: [String] = []
-        // Consume a run of spaces.
+        // Consume a run of indentation whitespace (spaces and tabs). A tab in
+        // the indentation region is foldable whitespace, not content.
         var spaces = ""
-        while let c = reader.peek(), c == " " {
+        while let c = reader.peek(), c == " " || c == "\t" {
             spaces.append(reader.advance()!)
         }
         guard let ch = reader.peek(), reader.isBreak(ch) else {
@@ -121,10 +122,10 @@ extension Scanner {
         if isDocumentIndicatorAhead() {
             return ([], false)
         }
-        // Consume additional spaces and line breaks.
+        // Consume additional indentation whitespace and line breaks.
         var breaks: [Character] = []
         while let c = reader.peek() {
-            if c == " " {
+            if c == " " || c == "\t" {
                 reader.advance()
             } else if reader.isBreak(c) {
                 breaks.append(reader.advance()!)

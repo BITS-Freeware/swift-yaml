@@ -478,6 +478,7 @@ extension Scanner {
         var indentDetected = explicitIndent != nil
         var lines: [String] = []
         var skippedBlankIndent = 0
+        var leadingBlanks = 0
         while true {
             // Compute this line's indentation by peeking ahead, without
             // consuming, so we can stop cleanly at the terminating line.
@@ -504,7 +505,20 @@ extension Scanner {
                     line: reader.line, column: 1,
                     offset: reader.byteOffset)
             }
-            if firstNonSpace == nil { break }
+            if firstNonSpace == nil {
+                // A whitespace-only line at EOF (no trailing line break) is
+                // still a blank line of the block.
+                if n > 0 {
+                    if baseIndent == nil {
+                        if n > skippedBlankIndent { skippedBlankIndent = n }
+                        leadingBlanks += 1
+                    } else {
+                        lines.append("")
+                    }
+                    for _ in 0..<n { reader.advance() }
+                }
+                break
+            }
             if firstNonSpace == "\n" || firstNonSpace == "\r" {
                 // Blank line.
                 if baseIndent == nil {
@@ -512,6 +526,7 @@ extension Scanner {
                     // recorded so we can validate their indentation once the
                     // first non-blank line is detected.
                     if n > skippedBlankIndent { skippedBlankIndent = n }
+                    leadingBlanks += 1
                     for _ in 0..<n { reader.advance() }
                     reader.advance()
                     continue
@@ -560,7 +575,16 @@ extension Scanner {
             lines.append(line)
         }
         let style: ScalarStyle = (indicator == "|") ? .literal : .folded
-        let value = assembleBlockScalar(lines: lines, style: style, chomp: chomp)
+        // If no non-blank line was ever detected, the block has no content
+        // lines; the leading blank lines are the trailing blank lines that
+        // keep chomping preserves.
+        let finalLines: [String]
+        if !indentDetected {
+            finalLines = Array(repeating: "", count: leadingBlanks)
+        } else {
+            finalLines = lines
+        }
+        let value = assembleBlockScalar(lines: finalLines, style: style, chomp: chomp)
         tokens.append(.scalar(value: value, style: style))
     }
 
@@ -628,7 +652,10 @@ extension Scanner {
         case .clip:
             return base.isEmpty ? "" : base + "\n"
         case .keep:
-            return base.isEmpty ? "" : base + String(repeating: "\n", count: trailingBlanks + 1)
+            if base.isEmpty {
+                return trailingBlanks > 0 ? String(repeating: "\n", count: trailingBlanks) : ""
+            }
+            return base + String(repeating: "\n", count: trailingBlanks + 1)
         }
     }
 }

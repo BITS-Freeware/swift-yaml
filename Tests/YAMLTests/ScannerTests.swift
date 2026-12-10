@@ -211,6 +211,25 @@ final class ScannerTests: XCTestCase {
                        [.scalar(value: "a\nb\n\n", style: .literal)])
     }
 
+    func testLiteralBlockScalarKeepOnlyBlankLines() throws {
+        // Keep chomping with no non-blank content line: the trailing blank
+        // lines are the content.
+        let input = "|+\n\n\n"
+        XCTAssertEqual(try body(input),
+                       [.scalar(value: "\n\n", style: .literal)])
+    }
+
+    func testLiteralBlockScalarKeepTrailingWhitespaceLine() throws {
+        // A whitespace-only line at EOF (no trailing line break) is still a
+        // blank line of the block.
+        let input = "|+\n   \n"
+        XCTAssertEqual(try body(input),
+                       [.scalar(value: "\n", style: .literal)])
+        let input2 = "|+\n   "
+        XCTAssertEqual(try body(input2),
+                       [.scalar(value: "\n", style: .literal)])
+    }
+
     func testLiteralBlockScalarPreservesBlankLines() throws {
         let input = "|\n  a\n\n  b\n"
         XCTAssertEqual(try body(input),

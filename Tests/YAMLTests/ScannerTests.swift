@@ -286,6 +286,29 @@ final class ScannerTests: XCTestCase {
                        [.scalar(value: "a\nb\n", style: .literal)])
     }
 
+    func testBlockScalarExplicitIndicatorSmallerThanContent() throws {
+        // With an explicit indentation indicator the block's indentation is
+        // the parent's indentation (at least 0) plus the indicator. Here the
+        // parent sits at column 2, so `|2` gives a block indentation of 4; the
+        // content line at column 4 is content and the following key at column
+        // 2 ends the block (4WA9).
+        let input = "- aaa: |2\n    xxx\n  bbb: |\n    xxx\n"
+        XCTAssertEqual(try body(input),
+                       [.blockSequenceStart,
+                        .blockEntry,
+                        .blockMappingStart,
+                        .key,
+                        .scalar(value: "aaa", style: .plain),
+                        .value,
+                        .scalar(value: "xxx\n", style: .literal),
+                        .key,
+                        .scalar(value: "bbb", style: .plain),
+                        .value,
+                        .scalar(value: "xxx\n", style: .literal),
+                        .blockEnd,
+                        .blockEnd])
+    }
+
     func testBlockScalarZeroIndentIsError() {
         assertError("|0\n  a\n")
     }

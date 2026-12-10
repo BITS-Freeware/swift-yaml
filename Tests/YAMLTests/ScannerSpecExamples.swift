@@ -974,11 +974,11 @@ func testSpecExample8_1_block_scalar_header() throws {
                        .blockEntry,
                        .scalar(value: "literal\n", style: .literal),
                        .blockEntry,
-                       .scalar(value: "folded\n", style: .folded),
+                       .scalar(value: " folded\n", style: .folded),
                        .blockEntry,
                        .scalar(value: "keep\n\n", style: .literal),
                        .blockEntry,
-                       .scalar(value: "strip", style: .folded),
+                       .scalar(value: " strip", style: .folded),
                        .blockEnd]
     )
 }
@@ -1140,7 +1140,7 @@ func testSpecExample8_2_block_indentation_indicator() throws {
                        .blockEntry,
                        .scalar(value: "# detected\n", style: .folded),
                        .blockEntry,
-                       .scalar(value: "explicit\n", style: .literal),
+                       .scalar(value: " explicit\n", style: .literal),
                        .blockEntry,
                        .scalar(value: "\t\ndetected\n", style: .folded),
                        .blockEnd]

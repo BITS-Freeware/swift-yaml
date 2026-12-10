@@ -474,11 +474,16 @@ extension Scanner {
         // block's indentation is detected from the first non-blank line of
         // the content (the YAML spec rule). Blank lines before that line are
         // skipped; once detected, blank lines are captured as content.
-        var baseIndent: Int? = explicitIndent
-        var indentDetected = explicitIndent != nil
-        // The parent's indentation: a content-less block scalar (no non-blank
-        // line) ends at the first non-blank line at or below this column.
+        //
+        // With an explicit indentation indicator the block's indentation is
+        // the indicator relative to the parent node: the parent's indentation
+        // (at least 0 for a top-level block) plus the indicator. A content
+        // line indented less than that ends the block (it is empty); a line
+        // indented at or beyond it is content, with the extra indentation
+        // preserved.
         let parentIndent = indent
+        var baseIndent: Int? = explicitIndent.map { max(parentIndent, 0) + $0 }
+        var indentDetected = explicitIndent != nil
         var lines: [String] = []
         var skippedBlankIndent = 0
         var leadingBlanks = 0
@@ -543,22 +548,19 @@ extension Scanner {
                 lines.append("")
                 continue
             }
-            // First non-blank line determines the indentation: the actual
-            // indent is the larger of the explicit indicator and this line.
+            // First non-blank line. Without an explicit indicator the block's
+            // indentation is this line's indentation, which must exceed the
+            // parent's; a first non-blank line at or below the parent's
+            // indentation is not part of the block, so the block is empty and
+            // ends here. With an explicit indicator the indentation is already
+            // fixed, so a first non-blank line indented below it simply ends
+            // the (empty) block via the termination check below.
             if !indentDetected {
-                if let explicit = explicitIndent {
-                    baseIndent = max(explicit, lineIndent)
-                } else {
-                    // A block scalar with no explicit indent must be indented
-                    // more than the parent node. A first non-blank line at or
-                    // below the parent's indentation is not part of the block;
-                    // the block is empty and ends here.
-                    if lineIndent <= parentIndent {
-                        break
-                    }
-                    baseIndent = lineIndent
+                if lineIndent <= parentIndent {
+                    break
                 }
-                if skippedBlankIndent > baseIndent! {
+                baseIndent = lineIndent
+                if skippedBlankIndent > lineIndent {
                     throw scannerError(
                         "blank line indented beyond the block's indentation",
                         line: reader.line, column: 1,
@@ -601,13 +603,12 @@ extension Scanner {
     enum Chomp { case clip, strip, keep }
 
     private func assembleBlockScalar(lines: [String], style: ScalarStyle, chomp: Chomp) -> String {
-        // Remove the common leading indentation.
-        let nonEmpty = lines.filter { !$0.isEmpty }
-        let common = nonEmpty.isEmpty ? 0 : nonEmpty.map { $0.prefix(while: { $0 == " " }).count }.min() ?? 0
-        let dedented = lines.map { String($0.dropFirst(min(common, $0.count))) }
+        // The scanning loop already stripped the block's indentation from
+        // each content line, preserving any extra leading whitespace. No
+        // further dedenting is needed.
 
         // Separate trailing blank lines from the content lines.
-        var content = dedented
+        var content = lines
         var trailingBlanks = 0
         while content.last?.isEmpty == true {
             content.removeLast()

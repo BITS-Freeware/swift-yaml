@@ -329,8 +329,10 @@ extension Scanner {
         reader.advance() // consume & or *
         var name = ""
         while let c = reader.peek() {
-            if reader.isBlankOrBreak(c) || c == "," || c == "]" || c == "}"
-                || c == ":" || c == "?" {
+            // The anchor name is a run of non-blank, non-break characters
+            // that are not flow indicators. A `:` or `?` is part of the
+            // name (the test-suite oracles include them — W5VH, Y2GN, 2SXE).
+            if reader.isBlankOrBreak(c) || c == "," || c == "]" || c == "}" {
                 break
             }
             name.append(c)

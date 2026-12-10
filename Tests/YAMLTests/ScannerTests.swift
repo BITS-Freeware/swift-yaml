@@ -248,6 +248,18 @@ final class ScannerTests: XCTestCase {
                        [.alias(anchor: "anchor")])
     }
 
+    func testAnchorNameIncludesColon() throws {
+        // A `:` (and `?`) is part of the anchor name, not a terminator —
+        // the name stops only at a blank, break, or flow indicator
+        // (W5VH, Y2GN, 2SXE).
+        XCTAssertEqual(try body("&a: foo"),
+                       [.anchor(anchor: "a:"),
+                        .scalar(value: "foo", style: .plain)])
+        XCTAssertEqual(try body("&an:chor value"),
+                       [.anchor(anchor: "an:chor"),
+                        .scalar(value: "value", style: .plain)])
+    }
+
     func testEmptyAnchorIsError() {
         assertError("& foo")
     }

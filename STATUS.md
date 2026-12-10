@@ -1,6 +1,7 @@
 # Status
 
 - **Current milestone:** M2 (parser: tokens → events)
+- **Last done (2026-12-09):** Scanner: an anchor/alias name is a run of non-blank, non-break, non-flow-indicator characters — `:` and `?` are part of the name (2SXE `&a:`→`a:`, Y2GN `&an:chor`→`an:chor`, W5VH `&:@*!$"<foo>:`). Conformance 350 → 353/402; removed 2SXE/W5VH/Y2GN; added 1 ScannerTest.
 - **Last done (2026-12-09):** Scanner: a tab in the indentation region of a plain-scalar continuation line is foldable whitespace, not content (NB6Z/UV7Q/HS5T). Conformance 347 → 350/402; removed NB6Z/UV7Q/HS5T; added 1 ScannerTest; corrected spec-example 7_12 to the oracle.
 - **Last done (2026-12-09):** Scanner: tag body stops at a flow indicator (`,` `]` `}`) in flow context, matching the plain-scalar rule (WZ62: `!!str,` was swallowing the comma into the suffix). Conformance 346 → 347/402; removed WZ62; added 3 ScannerTests; corrected spec-example 7_2 to the oracle.
 - **Last done (2026-12-09):** Parser: accept anchor and tag in either order (the scanner emits them in source order, so `!!str &a` yields a tag token before the anchor; the spec allows both). Conformance 343 → 346/402; removed 9KAX, CUP7, HMQ5; added ParserTests (6 cases).
@@ -21,7 +22,7 @@
 - **Earlier:** (2026-12-06) Parser: reject a document with more than one root node (BS4K/C2SP/KS4U). Conformance 299 → 302 of 402; expected-failures.txt shrunk by 3; check.sh green; committed `82a7a12`.
 - **Older:** (2026-12-06) Scanner: quoted scalars terminated by a document indicator now reject (5TRB, 9MQT/01, RXY3). Conformance 296 → 299 of 402; expected-failures.txt shrunk by 3; check.sh green; committed `8fed087`.
 - **Older:** (2026-12-05) Parser: pre-consumed anchor/tag passed into parseNode via preAnchor/preTag params; empty anchor/tag entries in block sequences emit an empty plain scalar (FH7J/PW8X/57H4/W42U/6PBE/S3PD/SKE5/F2C7 fixed). Conformance 275 → 278 of 402; pushed `3f9b2dd`.
-- **Next step:** M2 — remaining failures: 5 must-pass cases the parser wrongly rejects (real bugs: 2SXE duplicate anchor as key+value; 9MMW/DFF7/M2N8/01 flow explicit-key; W5VH anchor name with `:`), plus ~22 "stream mismatch" and the 4 must-fail cases (LHL4/QB6E/QLJ7/U99R). Next target: the must-pass rejected cases.
+- **Next step:** M2 — remaining failures: 7 must-pass cases the parser wrongly rejects (real bugs: 5MUD/K3WX/LX3P mapping values; 9MMW missing comma in flow; DFF7 flowMappingEnd; M2N8/01 blockMappingStart; Q9WF multi-root), 32 "stream mismatch", and 10 must-fail cases we wrongly parse (LHL4/QB6E/QLJ7/U99R, Y79Y/004-009). Next target: the must-pass rejected cases.
 - **Blocked on:** nothing.
 
 ## Starting pass count (M0 baseline)

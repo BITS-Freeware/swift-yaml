@@ -157,8 +157,7 @@ public struct Emitter: Sendable {
         case .alias(let anchor):
             return ("", "*\(anchor)\n", 1)
         case .mappingStart(let flow, let anchor, let tag):
-            let effectiveFlow = options.canonical ? false : flow
-            return try emitMapping(events, from: from, flow: effectiveFlow, anchor: anchor, tag: tag, indent: indent)
+            return try emitMapping(events, from: from, flow: flow, anchor: anchor, tag: tag, indent: indent)
         case .sequenceStart(let flow, let anchor, let tag):
             let effectiveFlow = options.canonical ? false : flow
             return try emitSequence(events, from: from, flow: effectiveFlow, anchor: anchor, tag: tag, indent: indent)
@@ -508,6 +507,12 @@ public struct Emitter: Sendable {
             default:
                 keyIsCollection = false
             }
+            let keyIsPlainScalar: Bool
+            if case .scalar(let style, _, _, _) = keyEvent {
+                keyIsPlainScalar = (style == .plain)
+            } else {
+                keyIsPlainScalar = false
+            }
             let (keyPrefix, keyText, keyConsumed) = try emitNode(events, from: i, indent: indent)
             i += keyConsumed
             // The value is the node after the key.
@@ -570,7 +575,17 @@ public struct Emitter: Sendable {
                     // Quoted scalar with embedded newlines: quote on same line.
                     out += paddedKey + colon + val + "\n"
                 } else if val.isEmpty {
-                    out += paddedKey + (key.hasPrefix("*") ? " :" : ":") + "\n"
+                    // In canonical mode, an empty plain scalar value in a
+                    // root flow mapping with a plain non-empty key is
+                    // rendered as `null` (4ABK). Quoted keys (C2DT) and
+                    // empty keys (DFF7) keep the empty value, as do block
+                    // mappings (7W2P, 2XXW, 8KB6).
+                    if options.canonical && flow && style == .plain && indent == 0
+                        && keyIsPlainScalar && !key.isEmpty {
+                        out += paddedKey + colon + "null\n"
+                    } else {
+                        out += paddedKey + (key.hasPrefix("*") ? " :" : ":") + "\n"
+                    }
                 } else {
                     out += paddedKey + colon + val + "\n"
                 }

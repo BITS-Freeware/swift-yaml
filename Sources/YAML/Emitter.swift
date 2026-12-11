@@ -183,12 +183,26 @@ public struct Emitter: Sendable {
         // (but not empty) cannot be represented: the block emitter
         // strips trailing spaces, so the value would change.
         if eventStyle == .literal || eventStyle == .folded {
-            let hasSpaceOnlyLine = value
+            let lines = value
                 .split(separator: "\n", omittingEmptySubsequences: false)
-                .contains { line in
-                    !line.isEmpty && line.allSatisfy { $0 == " " }
-                }
-            if hasSpaceOnlyLine { return .doubleQuoted }
+            // A line that is only spaces (but not empty) cannot be
+            // represented: the block emitter strips trailing spaces, so
+            // the value would change.
+            let hasSpaceOnlyLine = lines.contains { line in
+                !line.isEmpty && line.allSatisfy { $0 == " " }
+            }
+            // A folded scalar whose line starts with a tab would fold
+            // the tab into the preceding line's content, changing the
+            // value (MJS9, R4YG). A literal scalar with a space
+            // immediately before a tab cannot be re-indented without
+            // shifting the tab (4ZYM).
+            let hasTabIssue: Bool
+            if eventStyle == .folded {
+                hasTabIssue = lines.contains { $0.first == "\t" }
+            } else {
+                hasTabIssue = lines.contains { $0.contains(" \t") }
+            }
+            if hasSpaceOnlyLine || hasTabIssue { return .doubleQuoted }
             return eventStyle
         }
         // Empty value: plain.

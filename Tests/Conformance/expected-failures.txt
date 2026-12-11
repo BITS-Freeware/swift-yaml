@@ -4,4 +4,3 @@
 # case fails).
 #
 
-QB6E  — expected failure but parsed

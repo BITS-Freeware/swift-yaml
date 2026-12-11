@@ -219,6 +219,21 @@ extension Scanner {
                         while let t = reader.peek(), t == " " || t == "\t" {
                             reader.advance()
                         }
+                        // A continuation line of a multi-line quoted scalar
+                        // in block context must be indented more than the
+                        // current block indentation (QB6E). The first
+                        // non-blank character of the line must be at a
+                        // column strictly greater than `indent`.
+                        if flowLevel == 0, let c = reader.peek(),
+                           c != "\n", c != "\r" {
+                            let col = reader.column - 1
+                            if col <= indent {
+                                throw scannerError(
+                                    "wrong indented multiline quoted scalar",
+                                    line: reader.line, column: reader.column,
+                                    offset: reader.byteOffset)
+                            }
+                        }
                     }
                     guard let n = reader.peek(), n == "\n" || n == "\r" else {
                         break

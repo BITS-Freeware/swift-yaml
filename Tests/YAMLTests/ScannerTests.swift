@@ -164,6 +164,25 @@ final class ScannerTests: XCTestCase {
                        [.scalar(value: "a b", style: .doubleQuoted)])
     }
 
+    func testDoubleQuotedContinuationAtBlockIndentIsError() throws {
+        // QB6E: a continuation line of a multi-line quoted scalar in block
+        // context must be indented more than the current block indentation.
+        // The mapping is at column 0 (indent 0), so a continuation at
+        // column 0 is wrong.
+        assertError("quoted: \"a\nb\nc\"")
+    }
+
+    func testDoubleQuotedContinuationIndentedPastBlockIndent() throws {
+        // The same shape, but the continuation is indented past the block
+        // indentation, so it is valid.
+        XCTAssertEqual(try body("quoted: \"a\n  b\""),
+                       [.blockMappingStart, .key,
+                        .scalar(value: "quoted", style: .plain),
+                        .value,
+                        .scalar(value: "a b", style: .doubleQuoted),
+                        .blockEnd])
+    }
+
     func testDoubleQuotedTrailingWhitespaceBeforeBreakIsFolded() throws {
         // Trailing whitespace before a line break is folded, not content
         // (DE56): "2 trailing\t  \n    tab" -> "2 trailing\t tab".

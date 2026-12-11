@@ -32,8 +32,10 @@ final class DumpTests: XCTestCase {
                 inDumper = (trimmed == "## Dumper")
                 continue
             }
-            guard inDumper, trimmed.hasPrefix("- **"), trimmed.hasSuffix("**") else { continue }
-            ids.insert(String(trimmed.dropFirst(4).dropLast(2)))
+            guard inDumper, trimmed.hasPrefix("- **") else { continue }
+            let rest = trimmed.dropFirst(4)
+            guard let end = rest.firstIndex(of: "*") else { continue }
+            ids.insert(String(rest[rest.startIndex..<end]))
         }
         return ids
     }

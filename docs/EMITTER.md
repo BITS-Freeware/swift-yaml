@@ -90,3 +90,21 @@ inside a sequence, while the dumper emits it. Both parse to the same
 value. The dumper's rule (emit the indicator when the value is empty or
 whitespace-only) is consistent with the mapping-context oracle `K858`,
 which does carry the indicator.
+
+### Scalar style re-derivation
+
+The dumper re-derives scalar style from the event stream and options. For
+the cases below the oracle keeps a quoted scalar plain, but the event
+stream alone does not determine which: the same event shape is rendered
+quoted by the oracle in other cases. The difference lives in the original
+`in.yaml` (whether the source quotes were required to disambiguate),
+which the event-driven emitter cannot see.
+
+- **5T43** — a sequence of mappings with double-quoted keys. The oracle
+  renders the keys plain (`- key: value`), but the identical event shape
+  is rendered quoted in `9BXH` and `9SA2` (`- "single line":`). The
+  dumper keeps the double quotes.
+- **9MQT/00** — a double-quoted scalar root. The oracle renders it plain
+  (`--- a ...x b`), but the identical event shape is rendered quoted in
+  `6LVF`, `BEC7`, and `KSS4` (`--- "foo"`). The dumper keeps the double
+  quotes.

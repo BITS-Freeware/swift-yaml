@@ -2,7 +2,7 @@
 
 YAML 1.2 for Swift: a parser and emitter that follows the YAML 1.2.2 specification, with anchors and aliases, every scalar style, multiple documents, error positions, and `Codable` support. No dependencies. Works on macOS, iOS and Linux.
 
-Status: early development. See `ROADMAP.md` and `STATUS.md`. License: MIT.
+Status: v0.1.0. See `ROADMAP.md`, `STATUS.md`, and `CHANGELOG.md`. License: MIT.
 
 ## Requirements
 
@@ -15,10 +15,10 @@ Add the package to your `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/Zyniker13/Geist4.git", branch: "main")
+    .package(url: "https://github.com/BITS-Freeware/swift-yaml.git", from: "0.1.0")
 ],
 targets: [
-    .target(name: "MyTarget", dependencies: [.product(name: "YAML", package: "Geist4")])
+    .target(name: "MyTarget", dependencies: [.product(name: "YAML", package: "swift-yaml")])
 ]
 ```
 

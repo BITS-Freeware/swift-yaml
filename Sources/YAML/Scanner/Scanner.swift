@@ -221,17 +221,88 @@ public final class Scanner {
         return false
     }
 
+    /// Whether a tab at the cursor is in a key position: i.e. it is followed
+    /// (after spaces) by a block structural token (`-`, `?`, `:`) or by a
+    /// plain-scalar key (a plain scalar followed by `:`). Tabs in key
+    /// positions are errors; tabs in value positions (before plain values,
+    /// flow collections, quoted scalars, block scalars, comments, or EOL)
+    /// are legal.
+    private func tabIsInKeyPosition() -> Bool {
+        var i = 1
+        while let c = reader.peek(i), c == " " {
+            i += 1
+        }
+        guard let c = reader.peek(i) else { return false }
+        // Block structural tokens are key positions. `-` is only a block
+        // entry if followed by a blank, EOL, or `#`; otherwise it is part
+        // of a plain scalar (e.g. `-1`).
+        if c == "-" {
+            let next = reader.peek(i + 1)
+            if next == nil || next == " " || next == "\t"
+                || next == "\n" || next == "\r" || next == "#" {
+                return true
+            }
+            return false
+        }
+        if c == "?" || c == ":" {
+            return true
+        }
+        // A plain scalar is a key if it is followed by `:`.
+        var j = i
+        while let ch = reader.peek(j) {
+            if ch == "\n" || ch == "\r" { return false }
+            if ch == ":" {
+                let next = reader.peek(j + 1)
+                if next == nil || next == " " || next == "\t"
+                    || next == "\n" || next == "\r" {
+                    return true
+                }
+                return false
+            }
+            if ch == "#" { return false }
+            if ch == "[" || ch == "]" || ch == "{" || ch == "}"
+                || ch == "," {
+                return false
+            }
+            j += 1
+        }
+        return false
+    }
+
+    /// Whether a tab at column 1 is followed (after spaces and tabs) by a
+    /// plain scalar, i.e. by anything other than a flow indicator (`[`,
+    /// `]`, `{`, `}`), a comment, or end of line. Tabs at column 1 in this
+    /// position are errors (they act as indentation, which YAML forbids).
+    private func tabFollowedByPlainScalar() -> Bool {
+        var i = 1
+        while let c = reader.peek(i) {
+            if c == " " || c == "\t" {
+                i += 1
+                continue
+            }
+            break
+        }
+        guard let c = reader.peek(i) else { return false }
+        if c == "\n" || c == "\r" { return false }
+        if c == "#" { return false }
+        if c == "[" || c == "]" || c == "{" || c == "}" { return false }
+        return true
+    }
+
     private func skipToNextToken() throws {
         while true {
             guard let c = reader.peek() else { return }
             if c == " " {
                 reader.advance()
             } else if c == "\t" {
-                // A tab at the start of a line, inside an open block
-                // context, is not valid indentation — but only when the
-                // line has content past the tab; a tab-only blank line is
-                // legal and is simply skipped.
-                if indent >= 0 && reader.column == 1 && restOfLineHasContent() {
+                // A tab is an error when it appears in a key position:
+                // i.e. when `simpleKeysAllowed` is true and the tab is
+                // followed (after spaces) by a plain scalar or a block
+                // structural token (`-`, `?`, `:`). Tabs are legal before
+                // flow indicators (`[`, `]`, `{`, `}`), at end of line,
+                // or before a comment.
+                if (simpleKeysAllowed && tabIsInKeyPosition())
+                    || (reader.column == 1 && tabFollowedByPlainScalar()) {
                     throw scannerError(
                         "found character that cannot start any token",
                         line: reader.line, column: reader.column,

@@ -7,9 +7,3 @@
 QB6E  — expected failure but parsed
 QLJ7  — expected failure but parsed
 U99R  — expected failure but parsed
-Y79Y/004  — expected failure but parsed
-Y79Y/005  — expected failure but parsed
-Y79Y/006  — expected failure but parsed
-Y79Y/007  — expected failure but parsed
-Y79Y/008  — expected failure but parsed
-Y79Y/009  — expected failure but parsed

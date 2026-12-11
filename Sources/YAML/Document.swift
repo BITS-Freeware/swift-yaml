@@ -100,14 +100,26 @@ public struct Document {
     }
 
     /// Remove the value at the given path.
+    ///
+    /// For a mapping entry, the whole line is removed (from the start of the
+    /// line, including its leading indentation, through the trailing
+    /// newline), so no dangling `key:` or stray indentation is left.
     public mutating func remove(at path: [String]) throws {
-        guard let node = node(at: path) else {
-            throw DocumentError.pathNotFound(path)
+        let (_, entry) = try entry(at: path)
+        let start = lineStart(of: entry.key.span.start)
+        var end = entry.value.span.end
+        // Extend past the trailing newline so the whole line goes away.
+        let bytes = Array(source.utf8)
+        if end < bytes.count, bytes[end] == 0x0A {
+            end += 1
         }
-        edits.append((span: node.span, replacement: ""))
+        edits.append((span: Span(start: start, end: end), replacement: ""))
     }
 
     /// Add a new key-value pair to the mapping at the given path.
+    ///
+    /// The new entry is inserted after the mapping's last entry, indented
+    /// to match the existing entries.
     public mutating func add(at path: [String], key: String, value: Value) throws {
         guard let parent = node(at: path), parent.isMapping else {
             throw DocumentError.notAMapping(path)
@@ -121,20 +133,46 @@ public struct Document {
         }
         let lastValueSpan = lastEntry.value.span
         let insertPoint = Span(start: lastValueSpan.end, end: lastValueSpan.end)
-        edits.append((span: insertPoint, replacement: "\n" + text))
+        let indent = indentation(ofLineContaining: lastEntry.key.span.start)
+        edits.append((span: insertPoint, replacement: "\n" + indent + text))
     }
 
     /// The source text with all edits applied.
     ///
     /// Splices on bytes so multibyte (non-ASCII) input is handled
-    /// correctly; spans are byte offsets into the source.
+    /// correctly; spans are byte offsets into the source. Edits are
+    /// applied from the highest offset down so that each edit's span is
+    /// still valid when it is applied (a lower edit never shifts a
+    /// higher one).
     public var output: String {
         var bytes = Array(source.utf8)
-        for edit in edits.reversed() {
+        let ordered = edits.sorted { $0.span.start > $1.span.start }
+        for edit in ordered {
             let replacement = Array(edit.replacement.utf8)
             bytes.replaceSubrange(edit.span.start..<edit.span.end, with: replacement)
         }
         return String(decoding: bytes, as: UTF8.self)
+    }
+
+    /// The byte offset of the start of the line containing the given offset.
+    private func lineStart(of offset: Int) -> Int {
+        let bytes = Array(source.utf8)
+        var lineStart = offset
+        while lineStart > 0, bytes[lineStart - 1] != 0x0A {
+            lineStart -= 1
+        }
+        return lineStart
+    }
+
+    /// The leading whitespace of the line that contains the given byte offset.
+    private func indentation(ofLineContaining offset: Int) -> String {
+        let bytes = Array(source.utf8)
+        let lineStart = lineStart(of: offset)
+        var i = lineStart
+        while i < bytes.count, bytes[i] == 0x20 || bytes[i] == 0x09 {
+            i += 1
+        }
+        return String(decoding: bytes[lineStart..<i], as: UTF8.self)
     }
 
     /// Find the node at the given path.
@@ -160,6 +198,30 @@ public struct Document {
             }
         }
         return current
+    }
+
+    /// Find the mapping that owns the value at `path` and the entry for it.
+    ///
+    /// The last element of `path` is the key of the entry; the rest of the
+    /// path locates the parent mapping.
+    private func entry(at path: [String]) throws -> (parent: DocumentNode, entry: DocumentMappingEntry) {
+        guard !path.isEmpty else {
+            throw DocumentError.pathNotFound(path)
+        }
+        let key = path[path.count - 1]
+        let parentPath = Array(path.dropLast())
+        guard let parent = node(at: parentPath), parent.isMapping else {
+            throw DocumentError.notAMapping(path)
+        }
+        guard let entry = parent.mappingEntries.first(where: {
+            if case .scalar(let v, _) = $0.key, case .string(let s) = v, s == key {
+                return true
+            }
+            return false
+        }) else {
+            throw DocumentError.pathNotFound(path)
+        }
+        return (parent, entry)
     }
 }
 

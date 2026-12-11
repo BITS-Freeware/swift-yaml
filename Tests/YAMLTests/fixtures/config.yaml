@@ -1,0 +1,18 @@
+# Application configuration
+# This file is edited by the Document API.
+app:
+  name: "my-app"
+  version: 1.2.3
+  debug: false
+  retries: 3
+  timeout: 30.5
+  owner: 'alice'
+  limits:
+    max: 100
+    min: 0
+defaults: &defaults
+  color: blue
+  size: medium
+production:
+  color: red
+  size: *defaults

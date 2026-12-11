@@ -26,32 +26,41 @@ Build `YAML.Document` on a **span-annotated node tree** over the raw
 source text, without changing `Token`, `Event`, `Value`, or the oracle
 path.
 
-1. Add a `Mark` struct (byte offset, line, column) to the scanner.
-2. Record a mark at the start of each token's content (before
-   `skipToNextToken` advances past it) and at the end (after the token's
-   last character is consumed). Expose the mark stream alongside the token
-   stream via a new `Scanner.marked()` method; leave `all()` and `next()`
-   unchanged so existing tests pass.
-3. Build a `DocumentNode` tree (scalar / mapping / sequence) where each
-   node carries a `Span` (start/end byte offsets) covering its full source
-   text including internal trivia.
-4. `Document` stores the original source string plus the root
-   `DocumentNode`. To write back, walk the tree: an unchanged node emits
-   `source[span]` verbatim; an edited node re-emits its value via the
-   existing `Emitter`. Trivia between nodes (comments, blank lines,
-   indentation) is copied verbatim from the source gaps.
+1. Add a `Span` struct (start/end byte offsets) and a `TokenMark`
+   (a `Span` plus a content flag) to the scanner. The scanner records a
+   mark for each token it produces, kept in a `tokenMarks` array in
+   lockstep with `tokens`. `Scanner.next()` drains the pending marks into
+   a `consumedMarks` array, which is the single source of truth for
+   consumers (a token's mark is the one consumed alongside it).
+2. Build a `DocumentNode` tree (scalar / mapping / sequence) where each
+   node carries a `Span` covering its source text. Scalar leaves resolve
+   through the existing `Composer.resolveScalar(_:style:tag:schema:)`
+   with the Core schema, so a `Document` value matches what the
+   `Composer` would produce.
+3. `Document` stores the original source string plus the root
+   `DocumentNode` and a list of edits (a `Span` plus replacement text).
+   `replace`, `add` and `remove` each record one edit; `output` splices
+   the replacement bytes into a copy of the source. Edits are applied
+   from the highest offset down so each edit's span is still valid when
+   it is applied.
 
-This guarantees "diff touches only the edited values": unchanged nodes are
-byte-identical to the source, and only the edited node's span is
+This guarantees "diff touches only the edited values": unchanged bytes
+are copied verbatim from the source, and only the edited spans are
 replaced.
 
 ## Consequences
 
 - `Token`, `Event`, `Value`, `Parser`, `Composer`, and the conformance
   oracle are untouched; M1–M5 tests stay green.
-- A new `Scanner.marked()` method and a new `Document` type are added.
-- Editing a nested node re-emits that node's subtree (its internal
-  comments are lost), but everything outside the edited span is preserved.
-  This matches the "replace values by path" semantics.
-- The `Document` writer must re-emit edited values with the same
-  indentation context as the original, so the diff is minimal.
+- A `Span`/`TokenMark` mark layer and a new `Document` type are added to
+  the scanner and library.
+- `remove` deletes the whole line of a mapping entry (from the start of
+  the line, including its leading indentation, through the trailing
+  newline), so no dangling `key:` or stray indentation is left.
+- `add` inserts the new entry after the mapping's last entry, copying the
+  indentation of that entry's line so it matches the existing block.
+- `output` splices on UTF-8 bytes (spans are byte offsets), so multibyte
+  (non-ASCII) input round-trips correctly.
+- Editing a value re-renders only that value's text; the surrounding
+  bytes, comments, blank lines, anchors, aliases and key order are
+  preserved verbatim.

@@ -42,6 +42,7 @@ extension Scanner {
                                    line: startLine, column: startCol, offset: startOffset)
             }
             tokens.append(.versionDirective(major: maj, minor: min))
+            appendContentMark(start: startOffset)
         case "TAG":
             var handle = ""
             while let c = reader.peek() {
@@ -57,6 +58,7 @@ extension Scanner {
                 prefix.append(c); reader.advance()
             }
             tokens.append(.tagDirective(handle: handle, prefix: prefix))
+            appendContentMark(start: startOffset)
         default:
             // Reserved or unknown directives are ignored with a warning
             // (spec 1.2.1). No token is emitted; skip the rest of the line.

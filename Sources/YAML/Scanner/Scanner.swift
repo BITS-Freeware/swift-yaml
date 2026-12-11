@@ -8,7 +8,38 @@ import Foundation
 public final class Scanner {
     public let reader: Reader
     var tokens: [Token] = []
+    /// Parallel to `tokens`: the byte span of each queued token.
+    var tokenMarks: [TokenMark] = []
     private var tokensParsed = 0
+
+    /// Append a synthetic mark (start == end) for a token that has no
+    /// source text of its own (`.streamStart`, `.streamEnd`, `.blockEnd`,
+    /// `.key`, `.value`, `.blockMappingStart`, `.blockSequenceStart`).
+    func appendSyntheticMark() {
+        let off = reader.byteOffset
+        tokenMarks.append(TokenMark(start: off, end: off, synthetic: true))
+    }
+
+    /// Append a content mark covering the token's source text. `start` is
+    /// the byte offset of the token's first character; `end` is the offset
+    /// one past its last character.
+    func appendContentMark(start: Int) {
+        tokenMarks.append(TokenMark(start: start, end: reader.byteOffset, synthetic: false))
+    }
+
+    /// Append a content mark with an explicit end (used when the reader has
+    /// already advanced past the token's true end, e.g. a plain scalar's
+    /// trailing blanks).
+    func appendContentMark(start: Int, end: Int) {
+        tokenMarks.append(TokenMark(start: start, end: end, synthetic: false))
+    }
+
+    /// Insert a synthetic mark at `idx` (for retro-inserted `.key` /
+    /// `.blockMappingStart` tokens).
+    func insertSyntheticMark(at idx: Int) {
+        let off = reader.byteOffset
+        tokenMarks.insert(TokenMark(start: off, end: off, synthetic: true), at: idx)
+    }
     private var streamStartFetched = false
     private var streamEndFetched = false
 
@@ -76,6 +107,7 @@ public final class Scanner {
         if !streamStartFetched {
             streamStartFetched = true
             tokens.append(.streamStart)
+            appendSyntheticMark()
             return
         }
         // Fetch tokens until the queue holds a token that is not a pending
@@ -100,6 +132,7 @@ public final class Scanner {
                     try removePossibleSimpleKey()
                     simpleKeysAllowed = false
                     tokens.append(.streamEnd)
+                    appendSyntheticMark()
                 }
                 return
             }
@@ -145,6 +178,7 @@ public final class Scanner {
         while indent > column {
             indent = indents.popLast() ?? -1
             tokens.append(.blockEnd)
+            appendSyntheticMark()
         }
     }
 
@@ -376,6 +410,7 @@ public final class Scanner {
             flowMinColumns.append(bracketCol > contentCol ? contentCol + 1 : 1)
             simpleKeysAllowed = true
             tokens.append(.flowSequenceStart)
+            appendSyntheticMark()
         case "{":
             // The whole flow collection may be a simple key at the outer
             // level (e.g. `{a: b}: c`), so record a possible simple key
@@ -389,6 +424,7 @@ public final class Scanner {
             flowMinColumns.append(bracketCol > contentCol ? contentCol + 1 : 1)
             simpleKeysAllowed = true
             tokens.append(.flowMappingStart)
+            appendSyntheticMark()
         case "]", "}":
             try removePossibleSimpleKey()
             reader.advance()
@@ -404,6 +440,7 @@ public final class Scanner {
             if !flowKinds.isEmpty { flowKinds.removeLast() }
             simpleKeysAllowed = false
             tokens.append(c == "]" ? .flowSequenceEnd : .flowMappingEnd)
+            appendSyntheticMark()
         case ",":
             simpleKeysAllowed = true
             try removePossibleSimpleKey()
@@ -416,6 +453,7 @@ public final class Scanner {
                     offset: reader.byteOffset)
             }
             tokens.append(.flowEntry)
+            appendSyntheticMark()
         case "-":
             if flowLevel > 0, let n = reader.peek(1), ",[]{}".contains(n) {
                 throw scannerError(
@@ -439,12 +477,14 @@ public final class Scanner {
                     }
                     if addIndent(reader.column - 1) {
                         tokens.append(.blockSequenceStart)
+                        appendSyntheticMark()
                     }
                 }
                 simpleKeysAllowed = true
                 try removePossibleSimpleKey()
                 reader.advance()
                 tokens.append(.blockEntry)
+                appendSyntheticMark()
             } else {
                 try savePossibleSimpleKey()
                 simpleKeysAllowed = false
@@ -461,12 +501,14 @@ public final class Scanner {
                     }
                     if addIndent(reader.column - 1) {
                         tokens.append(.blockMappingStart)
+                        appendSyntheticMark()
                     }
                 }
                 simpleKeysAllowed = flowLevel == 0
                 try removePossibleSimpleKey()
                 reader.advance()
                 tokens.append(.key)
+                appendSyntheticMark()
             } else {
                 try savePossibleSimpleKey()
                 simpleKeysAllowed = false
@@ -492,9 +534,11 @@ public final class Scanner {
                     possibleSimpleKeys[flowLevel] = nil
                     let idx = key.tokenNumber - tokensParsed
                     tokens.insert(.key, at: idx)
+                    insertSyntheticMark(at: idx)
                     if flowLevel == 0 {
                         if addIndent(key.column) {
                             tokens.insert(.blockMappingStart, at: idx)
+                            insertSyntheticMark(at: idx)
                         }
                     }
                     simpleKeysAllowed = false
@@ -508,6 +552,7 @@ public final class Scanner {
                         }
                         if addIndent(reader.column - 1) {
                             tokens.append(.blockMappingStart)
+                            appendSyntheticMark()
                         }
                     }
                     simpleKeysAllowed = flowLevel == 0
@@ -515,6 +560,7 @@ public final class Scanner {
                 }
                 reader.advance()
                 tokens.append(.value)
+                appendSyntheticMark()
             } else {
                 // A stale flow-level simple key (saved on an earlier line)
                 // followed by a new plain-scalar on a later line means the
@@ -681,6 +727,7 @@ public final class Scanner {
             }
         }
         tokens.append(kind)
+        appendSyntheticMark()
     }
 }
 
@@ -691,4 +738,15 @@ struct SimpleKey {
     var mark: Int
     var line: Int
     var column: Int
+}
+
+/// The byte span of a token in the source text. `start` is the offset of
+/// the first byte of the token; `end` is the offset one past its last byte.
+/// Synthetic tokens (`.streamStart`, `.streamEnd`, `.blockEnd`, `.key`,
+/// `.value`, `.blockMappingStart`, `.blockSequenceStart`) have `start == end`
+/// and `synthetic == true`.
+struct TokenMark {
+    var start: Int
+    var end: Int
+    var synthetic: Bool
 }

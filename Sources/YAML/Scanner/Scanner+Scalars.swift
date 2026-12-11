@@ -24,6 +24,7 @@ extension Scanner {
         var chunks: [String] = []
         var hadMultiLineFold = false
         var scalarEndedOnLine = 0
+        var endOffset = startOffset
         while true {
             guard let c = reader.peek() else { break }
             // A `#` at the start of a content run ends the scalar.
@@ -62,6 +63,7 @@ extension Scanner {
                 run.append(reader.advance()!)
             }
             chunks.append(run)
+            endOffset = reader.byteOffset
             scalarEndedOnLine = reader.line
             // Scan trailing spaces and line breaks (folding).
             let (folded, crossedLine) = scanPlainSpaces(minCol: minCol)
@@ -96,6 +98,7 @@ extension Scanner {
             try? removePossibleSimpleKey()
         }
         tokens.append(.scalar(value: value, style: .plain))
+        appendContentMark(start: startOffset, end: endOffset)
     }
 
     /// Consume trailing spaces and line breaks after a plain-scalar content
@@ -334,6 +337,7 @@ extension Scanner {
                                offset: reader.byteOffset)
         }
         tokens.append(.scalar(value: value, style: style))
+        appendContentMark(start: startOffset)
     }
 
     /// Read an `x`/`u`/`U` hex escape of `n` hex digits.
@@ -381,6 +385,7 @@ extension Scanner {
         case .anchor: tokens.append(.anchor(anchor: name))
         case .alias: tokens.append(.alias(anchor: name))
         }
+        appendContentMark(start: startOffset)
     }
 
     /// Fetch a tag token.
@@ -403,6 +408,7 @@ extension Scanner {
             }
             reader.advance()
             tokens.append(.tag(handle: nil, suffix: uri))
+            appendContentMark(start: startOffset)
             return
         }
         // Read the tag body (handle and/or suffix). In flow context the body
@@ -443,6 +449,7 @@ extension Scanner {
             }
         }
         tokens.append(.tag(handle: handle, suffix: suffix))
+        appendContentMark(start: startOffset)
     }
 
     /// Fetch a block scalar (`|` or `>`).
@@ -664,6 +671,7 @@ extension Scanner {
         }
         let value = assembleBlockScalar(lines: finalLines, style: style, chomp: chomp)
         tokens.append(.scalar(value: value, style: style))
+        appendContentMark(start: startOffset)
     }
 
     enum Chomp { case clip, strip, keep }

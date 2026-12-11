@@ -192,6 +192,9 @@ public struct Emitter: Sendable {
         }
         // Single-line: check if plain-safe.
         if isPlainSafe(value, isString: isString) {
+            // Canonical form double-quotes values with non-ASCII (H3Z8).
+            let hasNonASCII = value.unicodeScalars.contains { $0.value > 0x7E }
+            if hasNonASCII { return .doubleQuoted }
             return .plain
         }
         return .doubleQuoted
@@ -364,6 +367,9 @@ public struct Emitter: Sendable {
             default:
                 if scalar.value < 0x20 || scalar.value == 0x7F {
                     out += String(format: "\\x%02X", scalar.value)
+                } else if options.canonical && scalar.value > 0x7E {
+                    // Canonical form escapes non-ASCII as \uXXXX (G4RS, H3Z8).
+                    out += String(format: "\\u%04X", scalar.value)
                 } else {
                     out.unicodeScalars.append(scalar)
                 }

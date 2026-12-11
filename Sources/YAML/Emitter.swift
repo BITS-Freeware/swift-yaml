@@ -465,13 +465,30 @@ public struct Emitter: Sendable {
                 emptyCount += 1
                 i += 1
             }
-            if emptyCount > 0 {
-                // A single newline between non-blank lines folds to a space,
-                // so to preserve a newline we need a blank line.
-                // N consecutive newlines become N blank lines.
-                for _ in 0..<emptyCount {
-                    result.append("")
-                }
+            // In canonical mode, a single newline between non-blank lines
+            // folds to a space, so an extra blank line is needed to
+            // preserve the break (4Q9F, TS54). This only applies when both
+            // adjacent lines are at the base indent (no leading spaces);
+            // if either line is more-indented, the break is already
+            // preserved by the indentation (6VJK, 7T8X). The trailing
+            // empty line is an artifact of splitting on \n and gets no
+            // extra blank. In non-canonical mode, K empty lines become K
+            // blank lines (4QFQ, B3HG, F6MC).
+            let isTrailing = (i == lines.count)
+            let blanks: Int
+            if options.canonical && !isTrailing {
+                let prevLine = result.last ?? ""
+                let nextLine = lines[i]
+                let prevNonEmpty = !prevLine.isEmpty
+                let prevAtBase = !prevLine.hasPrefix(" ")
+                let nextAtBase = !nextLine.hasPrefix(" ")
+                blanks = (prevNonEmpty && prevAtBase && nextAtBase)
+                    ? emptyCount + 1 : emptyCount
+            } else {
+                blanks = emptyCount
+            }
+            for _ in 0..<blanks {
+                result.append("")
             }
         }
         return result

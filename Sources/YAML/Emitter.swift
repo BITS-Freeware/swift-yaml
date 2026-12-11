@@ -451,9 +451,7 @@ public struct Emitter: Sendable {
         let firstChar = value.first
         let indicator: String
         if options.canonical {
-            if style == ">" && indent > 0 {
-                indicator = String(baseIndent)
-            } else if let line = firstNonEmpty {
+            if let line = firstNonEmpty {
                 let leading = line.prefix(while: { $0 == " " }).count
                 indicator = leading > 0 ? String(baseIndent) : ""
             } else {
@@ -560,12 +558,14 @@ public struct Emitter: Sendable {
             }
             // The key is the next node.
             let keyEvent = events[i]
-            let keyIsCollection: Bool
+            let keyNeedsExplicit: Bool
             switch keyEvent {
             case .sequenceStart, .mappingStart:
-                keyIsCollection = true
+                keyNeedsExplicit = true
+            case .scalar(_, let keyVal, _, _):
+                keyNeedsExplicit = keyVal.contains("\n")
             default:
-                keyIsCollection = false
+                keyNeedsExplicit = false
             }
             let keyIsPlainScalar: Bool
             if case .scalar(let style, _, _, _) = keyEvent {
@@ -591,10 +591,28 @@ public struct Emitter: Sendable {
             let paddedKey = keyPad + key
 
             // Collection keys (and multi-line scalar keys) need explicit
-            // `? ` / `: ` markers.
-            if keyIsCollection {
+            // `? ` / `: ` markers. The key and value texts already carry
+            // their own leading spaces (emitted at `indent` and `valIndent`
+            // respectively), so strip those from the first line before
+            // placing it after `? ` / `: `; collection continuation lines
+            // are re-padded to `indent + 2`, while block-scalar continuation
+            // lines already sit at the right indent and are kept verbatim.
+            if keyNeedsExplicit {
                 let keyLines = key.components(separatedBy: "\n")
                 let contPad = String(repeating: " ", count: indent + 2)
+                func deindent(_ s: String, _ n: Int) -> String {
+                    var i = 0
+                    while i < n && i < s.count && s[s.index(s.startIndex, offsetBy: i)] == " " { i += 1 }
+                    return String(s.dropFirst(i))
+                }
+                let keyIsBlockScalar: Bool
+                if case .scalar(let style, _, _, _) = keyEvent {
+                    keyIsBlockScalar = (style == .literal || style == .folded)
+                } else { keyIsBlockScalar = false }
+                let valIsBlockScalar: Bool
+                if case .scalar(let style, _, _, _) = valEvent {
+                    valIsBlockScalar = (style == .literal || style == .folded)
+                } else { valIsBlockScalar = false }
                 var entry = ""
                 if !keyPrefix.isEmpty {
                     // A collection key with an anchor/tag: the prefix goes on
@@ -604,20 +622,31 @@ public struct Emitter: Sendable {
                     entry += keyText
                 } else {
                     if let first = keyLines.first {
-                        entry += keyPad + "? " + first + "\n"
+                        entry += keyPad + "? " + deindent(first, indent) + "\n"
                     }
                     for line in keyLines.dropFirst() {
-                        entry += contPad + line + "\n"
+                        if keyIsBlockScalar {
+                            entry += line + "\n"
+                        } else {
+                            entry += contPad + deindent(line, indent) + "\n"
+                        }
                     }
                 }
-                // The value: first line after `: `, the rest at contPad. This
-                // works for scalar, sequence and mapping values alike.
+                // The value: first line after `: `, the rest re-padded. An
+                // empty value gets a bare `:` with no trailing space.
                 let valLines = val.components(separatedBy: "\n")
-                if let first = valLines.first {
-                    entry += keyPad + ": " + valPrefix + first + "\n"
+                let valFirst = valLines.first.map { deindent($0, valIndent) } ?? ""
+                if valPrefix.isEmpty && valFirst.isEmpty {
+                    entry += keyPad + ":\n"
+                } else {
+                    entry += keyPad + ": " + valPrefix + valFirst + "\n"
                 }
                 for line in valLines.dropFirst() {
-                    entry += contPad + line + "\n"
+                    if valIsBlockScalar {
+                        entry += line + "\n"
+                    } else {
+                        entry += contPad + deindent(line, valIndent) + "\n"
+                    }
                 }
                 out += entry
                 continue

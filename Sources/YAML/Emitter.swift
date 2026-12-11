@@ -398,10 +398,25 @@ public struct Emitter: Sendable {
         let baseIndent = indent + options.indent
         let lines = value.components(separatedBy: "\n")
 
-        // Chomping indicator: the plain emitter uses clip chomping.
-        // (Canonical dumper chomping is a generator choice not derivable
-        // from the value; see docs/EMITTER.md.)
-        let chomp = ""
+        // Chomping indicator: `|-` strips the trailing newline, `|+` keeps
+        // all trailing newlines, `|` (clip) keeps exactly one. In canonical
+        // mode the indicator is derived from the value's trailing newlines
+        // for block scalars (literal and folded): zero → strip, one → clip,
+        // two or more → keep. For values that are entirely newlines (or
+        // empty), keep is used because clip and keep produce the same value
+        // and the oracles prefer the explicit form.
+        let chomp: String
+        if options.canonical && (style == "|" || style == ">") {
+            var trailing = 0
+            for ch in value.reversed() {
+                if ch != "\n" { break }
+                trailing += 1
+            }
+            let allNewlines = trailing == value.count
+            chomp = allNewlines ? "+" : (trailing == 0 ? "-" : (trailing >= 2 ? "+" : ""))
+        } else {
+            chomp = ""
+        }
 
         // For folded scalars, un-fold the value: a single newline between
         // non-blank lines becomes a blank line; consecutive newlines become
@@ -413,16 +428,26 @@ public struct Emitter: Sendable {
             blockLines = lines
         }
 
-        // The indentation indicator is the base indent. It is emitted when
-        // the parser would otherwise infer the wrong base indent or be
-        // confused about the first content line: when the value starts with
-        // a space, when the first non-blank line carries leading spaces, or
-        // when the first non-blank line starts with `#` (the parser might
-        // skip it as a comment).
+        // The indentation indicator is the base indent. In canonical mode
+        // it is emitted for folded scalars whenever nested, and for literal
+        // scalars when the value is empty or whitespace-only, or when the
+        // first non-blank line carries leading spaces. In non-canonical mode
+        // it is emitted when the value starts with a space, when the first
+        // non-blank line carries leading spaces, or when the first non-blank
+        // line starts with `#` (the parser might skip it as a comment).
         let firstNonEmpty = blockLines.first(where: { !$0.isEmpty })
         let firstChar = value.first
         let indicator: String
-        if let line = firstNonEmpty {
+        if options.canonical {
+            if style == ">" && indent > 0 {
+                indicator = String(baseIndent)
+            } else if let line = firstNonEmpty {
+                let leading = line.prefix(while: { $0 == " " }).count
+                indicator = leading > 0 ? String(baseIndent) : ""
+            } else {
+                indicator = String(baseIndent)
+            }
+        } else if let line = firstNonEmpty {
             let leading = line.prefix(while: { $0 == " " }).count
             if firstChar == " " || leading > 0 || line.hasPrefix("#") {
                 indicator = String(baseIndent)
@@ -433,7 +458,7 @@ public struct Emitter: Sendable {
             indicator = String(baseIndent)
         }
 
-        var out = "\(style)\(chomp)\(indicator)\n"
+        var out = "\(style)\(indicator)\(chomp)\n"
         for (idx, line) in blockLines.enumerated() {
             if idx == blockLines.count - 1 && line.isEmpty {
                 continue // trailing newline: no final line

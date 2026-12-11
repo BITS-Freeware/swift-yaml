@@ -611,9 +611,21 @@ public struct Emitter: Sendable {
                 continue
             }
 
-            // Decide placement based on the value's event type. An alias
-            // key gets a space before the colon (`*a : b`).
-            let colon = key.hasPrefix("*") ? " : " : ": "
+            // Decide placement based on the value's event type. A key
+            // that is just an anchor or tag (no value) gets a space
+            // before the colon (`&a : b`, `!!str : b`). An alias key
+            // always gets a space (`*a : b`). A key with a value after
+            // the anchor/tag does not (`&a a: b`).
+            let keyIsBareAnchorOrTag: Bool
+            if case .scalar(_, let keyVal, let keyAnchor, let keyTag) = keyEvent {
+                keyIsBareAnchorOrTag = keyVal.isEmpty && (keyAnchor != nil || keyTag != nil)
+            } else {
+                keyIsBareAnchorOrTag = false
+            }
+            let keyIsAlias: Bool
+            if case .alias = keyEvent { keyIsAlias = true } else { keyIsAlias = false }
+            let keyHasPrefix = keyIsBareAnchorOrTag || keyIsAlias
+            let colon = keyHasPrefix ? " : " : ": "
             switch valEvent {
             case .scalar(let style, _, _, _):
                 if style == .literal || style == .folded {
@@ -632,7 +644,7 @@ public struct Emitter: Sendable {
                         && keyIsPlainScalar && !key.isEmpty {
                         out += paddedKey + colon + "null\n"
                     } else {
-                        out += paddedKey + (key.hasPrefix("*") ? " :" : ":") + "\n"
+                        out += paddedKey + (keyHasPrefix ? " :" : ":") + "\n"
                     }
                 } else {
                     out += paddedKey + colon + val + "\n"
@@ -647,7 +659,7 @@ public struct Emitter: Sendable {
                     // indented one level (handled by valIndent above). The
                     // collection's anchor/tag prefix, if any, goes on the key
                     // line after the colon.
-                    let keyLine = paddedKey + (key.hasPrefix("*") ? " :" : ":") + (valPrefix.isEmpty ? "" : " " + valPrefix) + "\n"
+                    let keyLine = paddedKey + (keyHasPrefix ? " :" : ":") + (valPrefix.isEmpty ? "" : " " + valPrefix) + "\n"
                     out += keyLine + val + "\n"
                 }
             case .alias:
@@ -708,6 +720,9 @@ public struct Emitter: Sendable {
                 } else if item.contains("\n") {
                     // Quoted scalar with embedded newlines.
                     out += dashPad + "- " + itemPrefix + item + "\n"
+                } else if itemPrefix.isEmpty && item.isEmpty {
+                    // Empty entry: bare dash, no trailing space.
+                    out += dashPad + "-\n"
                 } else {
                     out += dashPad + "- " + itemPrefix + item + "\n"
                 }

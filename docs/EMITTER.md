@@ -38,3 +38,55 @@ implicit documents. Both parse to the same document.
 The oracle uses a double-quoted scalar. The event stream carries a literal
 block scalar (`|`). The emitter preserves the event stream's style. Both
 parse to the same value.
+
+## Dumper
+
+The dumper is canonical mode of the same event-driven emitter (decision
+0005). The following `out.yaml` oracles differ from the dumper's output in
+ways that do not change the parsed document.
+
+### `---` and `...` placement
+
+The emitter is a pure function of the event stream. It cannot see whether
+an implicit `+DOC` was preceded by a `---` marker in the source, nor can it
+see whether an implicit `-DOC` was followed by a `...` marker. The
+oracles below differ only in the presence or absence of these markers, or
+in the spacing after `---`.
+
+- **2LFX**
+- **4WA9**
+- **652Z**
+- **6WLZ**
+- **6WPF**
+- **6XDY**
+- **9TFX**
+- **B3HG**
+- **EX5H**
+- **EXG3**
+- **F8F9**
+- **K54U**
+- **K858**
+- **KSS4**
+- **MUS6/02**
+- **MUS6/03**
+- **MUS6/04**
+- **MUS6/05**
+- **MUS6/06**
+- **PUW8**
+- **Q5MG**
+- **Q8AD**
+- **T4YY**
+- **VJP3/01**
+- **XLQ9**
+
+### Block-scalar indent indicator for whitespace-only values
+
+- **JEF9/00**
+- **JEF9/01**
+- **JEF9/02**
+
+The oracles omit the indent indicator for whitespace-only block scalars
+inside a sequence, while the dumper emits it. Both parse to the same
+value. The dumper's rule (emit the indicator when the value is empty or
+whitespace-only) is consistent with the mapping-context oracle `K858`,
+which does carry the indicator.

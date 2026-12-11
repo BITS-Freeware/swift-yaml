@@ -24,6 +24,7 @@ final class EmitTests: XCTestCase {
         var ids = Set<String>()
         for line in text.components(separatedBy: "\n") {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed == "## Dumper" { break } // dumper section: not emitter
             guard trimmed.hasPrefix("- **"), trimmed.hasSuffix("**") else { continue }
             ids.insert(String(trimmed.dropFirst(4).dropLast(2)))
         }

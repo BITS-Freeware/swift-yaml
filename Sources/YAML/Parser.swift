@@ -157,7 +157,7 @@ public final class Parser {
         // Optional anchor and tag, in either order. The scanner emits them in
         // source order, so `!!str &a` yields a tag token before the anchor
         // token; the spec allows both orderings.
-        let (anchor, tag) = readAnchorTag(preAnchor: preAnchor, preTag: preTag)
+        let (anchor, tag) = try readAnchorTag(preAnchor: preAnchor, preTag: preTag)
 
         // An anchor or tag attached to an alias is invalid: the anchor
         // and tag refer to the referenced node, not to the alias itself.
@@ -430,7 +430,7 @@ public final class Parser {
                 }
                 if case .tag = peek() {
                     if case .tag(let handle, let suffix) = peek() {
-                        tag = resolveTag(handle: handle, suffix: suffix)
+                        tag = try resolveTag(handle: handle, suffix: suffix)
                     }
                     advance()
                 }
@@ -560,9 +560,11 @@ public final class Parser {
     /// - verbatim (`nil` handle): the suffix is the full URI.
     /// - `!!` handle: the default core prefix `tag:yaml.org,2002:` unless a
     ///   `%TAG !!` directive overrides it.
-    /// - any other handle `H`: the `%TAG H` prefix if one is in scope, else
-    ///   `H` itself (yielding the private tag `H + suffix`, e.g. `!foo`).
-    private func resolveTag(handle: String?, suffix: String) -> String {
+    /// - `!` handle: the private-tag form (`!` + suffix).
+    /// - any other handle `H`: requires a `%TAG H` directive in the current
+    ///   document; otherwise it is an error (spec 6.5.1: only `!` and `!!`
+    ///   are predefined).
+    private func resolveTag(handle: String?, suffix: String) throws -> String {
         let decoded = decodeTagEscapes(suffix)
         // A verbatim tag has no handle; the suffix is the full URI.
         guard let handle else { return decoded }
@@ -571,9 +573,16 @@ public final class Parser {
             let prefix = tagDirectives["!!"] ?? "tag:yaml.org,2002:"
             return prefix + suffix
         }
-        // Any other handle: use the directive prefix if present, else the
-        // handle itself (the private-tag form).
-        let prefix = tagDirectives[handle] ?? handle
+        if handle == "!" {
+            // Private tag by default, but a %TAG ! directive can override.
+            let prefix = tagDirectives["!"] ?? "!"
+            return prefix + decoded
+        }
+        // Any other handle must be declared by a %TAG directive in the
+        // current document.
+        guard let prefix = tagDirectives[handle] else {
+            throw ParserError.undeclaredTagHandle(handle)
+        }
         return prefix + decoded
     }
 
@@ -619,7 +628,7 @@ public final class Parser {
     /// passes it as `preAnchor` / `preTag`). Returns the resolved `(anchor,
     /// tag)` pair. The scanner emits these in source order, so a tag may
     /// precede the anchor; the spec allows both orderings.
-    private func readAnchorTag(preAnchor: String?, preTag: String?) -> (String?, String?) {
+    private func readAnchorTag(preAnchor: String?, preTag: String?) throws -> (String?, String?) {
         var anchor = preAnchor
         var tag = preTag
         // Read up to one anchor and one tag, in either order.
@@ -628,7 +637,7 @@ public final class Parser {
                 anchor = a
                 advance()
             } else if tag == nil, case .tag(let handle, let suffix) = peek() {
-                tag = resolveTag(handle: handle, suffix: suffix)
+                tag = try resolveTag(handle: handle, suffix: suffix)
                 advance()
             } else {
                 break
@@ -690,6 +699,9 @@ public enum ParserError: Error, Equatable, CustomStringConvertible {
     case expectedStreamStart
     case unexpectedToken(String)
     case unexpectedEndOfStream
+    /// A tag handle that is neither a predefined handle (`!`, `!!`) nor
+    /// declared by a `%TAG` directive in the current document.
+    case undeclaredTagHandle(String)
 
     public var description: String {
         switch self {
@@ -699,6 +711,8 @@ public enum ParserError: Error, Equatable, CustomStringConvertible {
             return "unexpected token: \(token)"
         case .unexpectedEndOfStream:
             return "unexpected end of token stream"
+        case .undeclaredTagHandle(let handle):
+            return "undeclared tag handle: \(handle)"
         }
     }
 }

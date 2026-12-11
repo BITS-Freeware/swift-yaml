@@ -743,9 +743,11 @@ extension Character {
 
     /// Whether the character may appear in a tag suffix (a URI, spec 6.5.1).
     /// The set is the URI characters the spec allows: alphanumerics plus
-    /// `-;/?:@&=+$,_.!~*'()[]%`. A character outside this set (for example
-    /// `{` or `}`) is not a valid tag suffix.
+    /// `-;/?:@&=+$_.!~*'()%`. A character outside this set (for example
+    /// `{`, `}`, `,`, `[`, `]`) is not a valid tag suffix. Flow indicators
+    /// are allowed only inside a verbatim `!<...>` tag, which is validated
+    /// separately.
     var isTagUriChar: Bool {
-        isNumber || isLetter || "-;/?:@&=+$,_.!~*'()[]%".contains(self)
+        isNumber || isLetter || "-;/?:@&=+$_.!~*'()%".contains(self)
     }
 }

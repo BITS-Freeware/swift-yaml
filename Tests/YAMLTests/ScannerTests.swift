@@ -503,12 +503,11 @@ final class ScannerTests: XCTestCase {
                         .flowMappingEnd])
     }
 
-    func testTagBodyKeepsFlowIndicatorInBlockContext() throws {
-        // In block context a tag may contain a comma (e.g. a date-like suffix);
-        // the body is only terminated by whitespace.
-        XCTAssertEqual(try body("!!str,2001 foo"),
-                       [.tag(handle: "!!", suffix: "str,2001"),
-                        .scalar(value: "foo", style: .plain)])
+    func testTagSuffixCommaInBlockContextIsRejected() throws {
+        // U99R: a comma is not a valid URI character, so a non-verbatim tag
+        // suffix containing one is rejected even in block context, where the
+        // body is not terminated by flow indicators.
+        assertError("!!str,2001 foo\n")
     }
 
     func testTagSuffixWithNonUriCharacterIsRejected() throws {
@@ -517,9 +516,11 @@ final class ScannerTests: XCTestCase {
         assertError("---\n!invalid{}tag scalar\n")
         // A suffix with a single non-URI character is rejected too.
         assertError("!foo{bar\n")
+        // A comma is not a URI character either (U99R).
+        assertError("!!str, xxx\n")
         // A valid suffix with only URI characters still parses.
-        XCTAssertEqual(try body("!foo,bar baz"),
-                       [.tag(handle: "!", suffix: "foo,bar"),
+        XCTAssertEqual(try body("!foo/bar baz"),
+                       [.tag(handle: "!", suffix: "foo/bar"),
                         .scalar(value: "baz", style: .plain)])
     }
 

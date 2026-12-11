@@ -5,5 +5,3 @@
 #
 
 QB6E  — expected failure but parsed
-QLJ7  — expected failure but parsed
-U99R  — expected failure but parsed

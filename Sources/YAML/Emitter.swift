@@ -75,7 +75,7 @@ public struct Emitter: Sendable {
                         // restyled to quoted drops the `---` marker (6FWR,
                         // T26H, T5N4).
                         if options.canonical && (style == .literal || style == .folded) {
-                            let restyled = canonicalScalarStyle(eventStyle: style, value: val)
+                            let restyled = canonicalScalarStyle(eventStyle: style, value: val, isRoot: explicit)
                             rootIsRestyledBlock = (restyled == .singleQuoted || restyled == .doubleQuoted)
                         } else {
                             rootIsRestyledBlock = false
@@ -132,7 +132,7 @@ public struct Emitter: Sendable {
                     out += hasExplicitEnd ? "---\n" : "--- null\n"
                     i += 1
                 } else if i < n {
-                    let (prefix, nodeText, consumed) = try emitNode(events, from: i, indent: 0)
+                    let (prefix, nodeText, consumed) = try emitNode(events, from: i, indent: 0, isRoot: explicit)
                     if emitMarker && rootIsScalar {
                         out += "--- "
                     } else if emitMarker {
@@ -163,11 +163,11 @@ public struct Emitter: Sendable {
     /// Emit a single node starting at `events[from]`, returning the text and
     /// the number of events consumed. `indent` is the current context
     /// indentation in spaces.
-    private func emitNode(_ events: [Event], from: Int, indent: Int) throws -> (String, String, Int) {
+    private func emitNode(_ events: [Event], from: Int, indent: Int, isRoot: Bool = false) throws -> (String, String, Int) {
         let ev = events[from]
         switch ev {
         case .scalar(let style, let value, let anchor, let tag):
-            let effectiveStyle = options.canonical ? canonicalScalarStyle(eventStyle: style, value: value) : style
+            let effectiveStyle = options.canonical ? canonicalScalarStyle(eventStyle: style, value: value, isRoot: isRoot) : style
             let text = emitScalar(style: effectiveStyle, value: value, anchor: anchor, tag: tag, indent: indent)
             return ("", text, 1)
         case .alias(let anchor):
@@ -189,7 +189,7 @@ public struct Emitter: Sendable {
     /// Quoted and block styles are preserved; plain styles are re-derived
     /// (a plain string that is plain-safe stays plain, otherwise it is
     /// double-quoted).
-    private func canonicalScalarStyle(eventStyle: ScalarStyle, value: String) -> ScalarStyle {
+    private func canonicalScalarStyle(eventStyle: ScalarStyle, value: String, isRoot: Bool = false) -> ScalarStyle {
         // Preserve quoted styles.
         if eventStyle == .singleQuoted || eventStyle == .doubleQuoted {
             return eventStyle
@@ -211,12 +211,15 @@ public struct Emitter: Sendable {
             // the tab into the preceding line's content, changing the
             // value (MJS9, R4YG). A literal scalar with a space
             // immediately before a tab cannot be re-indented without
-            // shifting the tab (4ZYM).
+            // shifting the tab (4ZYM). A root literal whose line starts
+            // with a tab must be double-quoted (T5N4); nested literals
+            // keep block style (J3BT, 96NN/00, Y79Y/001).
             let hasTabIssue: Bool
             if eventStyle == .folded {
                 hasTabIssue = lines.contains { $0.first == "\t" }
             } else {
                 hasTabIssue = lines.contains { $0.contains(" \t") }
+                    || (isRoot && lines.contains { $0.first == "\t" })
             }
             if hasSpaceOnlyLine || hasTabIssue { return .doubleQuoted }
             return eventStyle

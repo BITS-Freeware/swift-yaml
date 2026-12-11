@@ -300,6 +300,19 @@ final class ScannerTests: XCTestCase {
                         .blockEnd])
     }
 
+    func testLiteralBlockScalarTrailingBlankLineAtEOF() throws {
+        // A blank line indented beyond the block's indentation, at EOF with
+        // no trailing line break, keeps its excess spaces as content (L24T/01).
+        let input = "foo: |\n  x\n   "
+        XCTAssertEqual(try body(input),
+                       [.blockMappingStart,
+                        .key,
+                        .scalar(value: "foo", style: .plain),
+                        .value,
+                        .scalar(value: "x\n \n", style: .literal),
+                        .blockEnd])
+    }
+
     func testBlockScalarExplicitIndentationIndicator() throws {
         // Indentation indicator `2` means content is indented by 2.
         let input = "|2\n  a\n  b\n"

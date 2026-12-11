@@ -534,7 +534,12 @@ extension Scanner {
                         if n > skippedBlankIndent { skippedBlankIndent = n }
                         leadingBlanks += 1
                     } else {
-                        lines.append("")
+                        // A blank line indented beyond the block's
+                        // indentation keeps its excess spaces as content,
+                        // matching the normal blank-line branch.
+                        let bi = baseIndent ?? 0
+                        let excess = n > bi ? String(repeating: " ", count: n - bi) : ""
+                        lines.append(excess)
                     }
                     for _ in 0..<n { reader.advance() }
                 }

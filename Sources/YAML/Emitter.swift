@@ -64,35 +64,50 @@ public struct Emitter: Sendable {
                 let rootIsScalar: Bool
                 let rootNeedsMarker: Bool
                 let rootIsEmptyPlainScalar: Bool
+                let rootIsRestyledBlock: Bool
                 if i < n {
                     switch events[i] {
                     case .scalar(let style, let val, _, _):
                         rootIsScalar = true
                         rootNeedsMarker = false
                         rootIsEmptyPlainScalar = (style == .plain && val.isEmpty)
+                        // In canonical mode, a block-scalar root that gets
+                        // restyled to quoted drops the `---` marker (6FWR,
+                        // T26H, T5N4).
+                        if options.canonical && (style == .literal || style == .folded) {
+                            let restyled = canonicalScalarStyle(eventStyle: style, value: val)
+                            rootIsRestyledBlock = (restyled == .singleQuoted || restyled == .doubleQuoted)
+                        } else {
+                            rootIsRestyledBlock = false
+                        }
                     case .alias:
                         rootIsScalar = true
                         rootNeedsMarker = false
                         rootIsEmptyPlainScalar = false
+                        rootIsRestyledBlock = false
                     case .sequenceStart:
                         let empty = (i + 1 < n && events[i + 1] == .sequenceEnd)
                         rootIsScalar = empty
                         rootNeedsMarker = empty
                         rootIsEmptyPlainScalar = false
+                        rootIsRestyledBlock = false
                     case .mappingStart:
                         let empty = (i + 1 < n && events[i + 1] == .mappingEnd)
                         rootIsScalar = empty
                         rootNeedsMarker = empty
                         rootIsEmptyPlainScalar = false
+                        rootIsRestyledBlock = false
                     default:
                         rootIsScalar = false
                         rootNeedsMarker = false
                         rootIsEmptyPlainScalar = false
+                        rootIsRestyledBlock = false
                     }
                 } else {
                     rootIsScalar = false
                     rootNeedsMarker = false
                     rootIsEmptyPlainScalar = false
+                    rootIsRestyledBlock = false
                 }
                 let emitMarker: Bool
                 // Both canonical and non-canonical modes use the same marker
@@ -101,8 +116,9 @@ public struct Emitter: Sendable {
                 // is an empty plain scalar (which needs a marker to be
                 // representable). The marker text is `--- ` for scalar roots
                 // (so the value follows on the same line) and `---\n` for
-                // collection roots.
-                emitMarker = explicit || options.explicitDocumentStart || rootNeedsMarker
+                // collection roots. In canonical mode a block-scalar root
+                // that gets restyled to quoted drops the marker (6FWR, T26H).
+                emitMarker = (explicit || options.explicitDocumentStart || rootNeedsMarker) && !rootIsRestyledBlock
                 // An empty plain scalar root with `---` prints as `--- null`
                 // unless the document has an explicit end, in which case
                 // `---\n...` alone represents the empty document.

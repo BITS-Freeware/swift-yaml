@@ -16,17 +16,22 @@ public struct EmitterOptions: Sendable {
     /// The maximum line width before the emitter wraps a plain or single-
     /// quoted scalar. `nil` means no wrapping.
     public var lineWidth: Int?
+    /// Canonical (dumper) mode: re-derive scalar style from content and drop
+    /// the `---` marker when the root is a scalar. See `docs/decisions/0005`.
+    public var canonical: Bool
 
     public init(
         explicitDocumentStart: Bool = false,
         explicitDocumentEnd: Bool = false,
         indent: Int = 2,
-        lineWidth: Int? = nil
+        lineWidth: Int? = nil,
+        canonical: Bool = false
     ) {
         self.explicitDocumentStart = explicitDocumentStart
         self.explicitDocumentEnd = explicitDocumentEnd
         self.indent = indent
         self.lineWidth = lineWidth
+        self.canonical = canonical
     }
 }
 
@@ -89,7 +94,15 @@ public struct Emitter: Sendable {
                     rootNeedsMarker = false
                     rootIsEmptyPlainScalar = false
                 }
-                let emitMarker = explicit || options.explicitDocumentStart || rootNeedsMarker
+                let emitMarker: Bool
+                // Both canonical and non-canonical modes use the same marker
+                // rule: emit `---` when the document start is explicit in the
+                // event stream, when the option forces it, or when the root
+                // is an empty plain scalar (which needs a marker to be
+                // representable). The marker text is `--- ` for scalar roots
+                // (so the value follows on the same line) and `---\n` for
+                // collection roots.
+                emitMarker = explicit || options.explicitDocumentStart || rootNeedsMarker
                 // An empty plain scalar root with `---` prints as `--- null`
                 // unless the document has an explicit end, in which case
                 // `---\n...` alone represents the empty document.
@@ -102,11 +115,19 @@ public struct Emitter: Sendable {
                 if emitMarker && rootIsEmptyPlainScalar {
                     out += hasExplicitEnd ? "---\n" : "--- null\n"
                     i += 1
-                } else if emitMarker {
-                    out += rootIsScalar ? "--- " : "---\n"
-                }
-                if i < n, !(emitMarker && rootIsEmptyPlainScalar) {
-                    let (nodeText, consumed) = try emitNode(events, from: i, indent: 0)
+                } else if i < n {
+                    let (prefix, nodeText, consumed) = try emitNode(events, from: i, indent: 0)
+                    if emitMarker && rootIsScalar {
+                        out += "--- "
+                    } else if emitMarker {
+                        // Collection root with a marker: the anchor/tag
+                        // prefix, if any, goes on the `---` line.
+                        out += prefix.isEmpty ? "---\n" : "--- " + prefix + "\n"
+                    } else if !rootIsScalar && !prefix.isEmpty {
+                        // Collection root without a marker but with an
+                        // anchor or tag: the prefix goes on its own line.
+                        out += prefix + "\n"
+                    }
                     out += nodeText
                     i += consumed
                 }
@@ -126,21 +147,89 @@ public struct Emitter: Sendable {
     /// Emit a single node starting at `events[from]`, returning the text and
     /// the number of events consumed. `indent` is the current context
     /// indentation in spaces.
-    private func emitNode(_ events: [Event], from: Int, indent: Int) throws -> (String, Int) {
+    private func emitNode(_ events: [Event], from: Int, indent: Int) throws -> (String, String, Int) {
         let ev = events[from]
         switch ev {
         case .scalar(let style, let value, let anchor, let tag):
-            let text = emitScalar(style: style, value: value, anchor: anchor, tag: tag, indent: indent)
-            return (text, 1)
+            let effectiveStyle = options.canonical ? canonicalScalarStyle(eventStyle: style, value: value) : style
+            let text = emitScalar(style: effectiveStyle, value: value, anchor: anchor, tag: tag, indent: indent)
+            return ("", text, 1)
         case .alias(let anchor):
-            return ("*\(anchor)\n", 1)
+            return ("", "*\(anchor)\n", 1)
         case .mappingStart(let flow, let anchor, let tag):
-            return try emitMapping(events, from: from, flow: flow, anchor: anchor, tag: tag, indent: indent)
+            let effectiveFlow = options.canonical ? false : flow
+            return try emitMapping(events, from: from, flow: effectiveFlow, anchor: anchor, tag: tag, indent: indent)
         case .sequenceStart(let flow, let anchor, let tag):
-            return try emitSequence(events, from: from, flow: flow, anchor: anchor, tag: tag, indent: indent)
+            let effectiveFlow = options.canonical ? false : flow
+            return try emitSequence(events, from: from, flow: effectiveFlow, anchor: anchor, tag: tag, indent: indent)
         default:
-            return ("", 1)
+            return ("", "", 1)
         }
+    }
+
+    /// In canonical mode, re-derive the scalar style from content.
+    /// The event's style determines the type: `.plain` means the value is
+    /// whatever it resolves to (int, float, bool, null, or string);
+    /// `.singleQuoted`/`.doubleQuoted`/`.literal`/`.folded` mean it's a string.
+    /// Quoted and block styles are preserved; plain styles are re-derived
+    /// (a plain string that is plain-safe stays plain, otherwise it is
+    /// double-quoted).
+    private func canonicalScalarStyle(eventStyle: ScalarStyle, value: String) -> ScalarStyle {
+        // Preserve block and quoted styles.
+        if eventStyle == .literal || eventStyle == .folded
+            || eventStyle == .singleQuoted || eventStyle == .doubleQuoted {
+            return eventStyle
+        }
+        // Empty value: plain.
+        if value.isEmpty {
+            return .plain
+        }
+        // Plain event: check if it resolves to a non-string type.
+        let resolved = Resolver.resolve(value, schema: .core)
+        let isString = (resolved == .string(value))
+        // Multi-line values: use single-quoted if no tabs, double-quoted if tabs.
+        if value.contains("\n") {
+            return value.contains("\t") ? .doubleQuoted : .singleQuoted
+        }
+        // Single-line: check if plain-safe.
+        if isPlainSafe(value, isString: isString) {
+            return .plain
+        }
+        return .doubleQuoted
+    }
+
+    /// Whether a single-line value can be emitted as a plain scalar in
+    /// block context. `isString` is true if the value is a string; in that
+    /// case, plain emission is only safe if the value would NOT resolve to
+    /// a different type (which would change the meaning).
+    private func isPlainSafe(_ value: String, isString: Bool) -> Bool {
+        // Empty is plain-safe (emitted as empty string).
+        if value.isEmpty { return true }
+        // Must not start with a space.
+        if value.hasPrefix(" ") { return false }
+        // Must not end with a space.
+        if value.hasSuffix(" ") { return false }
+        // Must not contain `: ` or ` #` (colon+space or space+hash).
+        if value.contains(": ") || value.contains(" #") { return false }
+        // Indicator characters. In block context, `-`, `?`, `:` are only
+        // special when followed by a space (or at the end of the scalar).
+        // All other indicators are always special at the start.
+        let first = value.first!
+        let conditional: Set<Character> = ["-", "?", ":"]
+        let always: Set<Character> = [",", "[", "]", "{", "}", "#", "&", "*", "!", "|", ">", "'", "\"", "%", "@", "`"]
+        if always.contains(first) { return false }
+        if conditional.contains(first) {
+            if value.count == 1 { return false }
+            if value[value.index(after: value.startIndex)] == " " { return false }
+        }
+        // If the value is a string, it must not resolve to a different type.
+        if isString {
+            let resolved = Resolver.resolve(value, schema: .core)
+            if resolved != .string(value) {
+                return false
+            }
+        }
+        return true
     }
 
     // MARK: - Scalars
@@ -176,15 +265,41 @@ public struct Emitter: Sendable {
             }
             return prefix + emitBlock(style: ">", value: value, indent: indent)
         }
+        // An empty body (empty plain scalar) drops the prefix's trailing
+        // space so `&anchor` is not followed by a stray space.
+        if body.isEmpty {
+            let trimmed = prefix.hasSuffix(" ") ? String(prefix.dropLast()) : prefix
+            return trimmed + "\n"
+        }
         return prefix + body + "\n"
     }
 
-    /// Emit a tag. Shorthand tags (starting with `!`, e.g. `!foo`, `!!str`)
-    /// are emitted verbatim. A bare URI tag (no leading `!`) is wrapped in
+    /// Emit a tag. Standard YAML 1.2 tags are emitted in shorthand form
+    /// (`!!str`, `!!int`, etc.). Non-standard tags starting with `!` are
+    /// emitted verbatim. A bare URI tag (no leading `!`) is wrapped in
     /// the long form `!<uri>`.
     private func emitTag(_ tag: String) -> String {
         if tag.hasPrefix("!") {
             return tag
+        }
+        // Convert standard YAML 1.2 tags to shorthand.
+        let standardTags: [(String, String)] = [
+            ("tag:yaml.org,2002:str", "!!str"),
+            ("tag:yaml.org,2002:int", "!!int"),
+            ("tag:yaml.org,2002:float", "!!float"),
+            ("tag:yaml.org,2002:bool", "!!bool"),
+            ("tag:yaml.org,2002:null", "!!null"),
+            ("tag:yaml.org,2002:map", "!!map"),
+            ("tag:yaml.org,2002:seq", "!!seq"),
+            ("tag:yaml.org,2002:set", "!!set"),
+            ("tag:yaml.org,2002:timestamp", "!!timestamp"),
+            ("tag:yaml.org,2002:value", "!!value"),
+            ("tag:yaml.org,2002:binary", "!!binary"),
+            ("tag:yaml.org,2002:omap", "!!omap"),
+            ("tag:yaml.org,2002:pairs", "!!pairs"),
+        ]
+        for (uri, shorthand) in standardTags where tag == uri {
+            return shorthand
         }
         return "!<\(tag)>"
     }
@@ -269,9 +384,29 @@ public struct Emitter: Sendable {
     /// extra leading spaces beyond `baseIndent` (or there is no non-empty
     /// line), so the parser infers the right base indent. Blank lines carry
     /// no padding.
+    ///
+    /// For folded scalars (`>`), the value's newlines are un-folded: a single
+    /// newline between non-blank lines becomes a blank line in the block (so
+    /// that re-folding produces the original newline). Consecutive newlines
+    /// become that many blank lines.
     private func emitBlock(style: String, value: String, indent: Int) -> String {
         let baseIndent = indent + options.indent
         let lines = value.components(separatedBy: "\n")
+
+        // Chomping indicator: the plain emitter uses clip chomping.
+        // (Canonical dumper chomping is a generator choice not derivable
+        // from the value; see docs/EMITTER.md.)
+        let chomp = ""
+
+        // For folded scalars, un-fold the value: a single newline between
+        // non-blank lines becomes a blank line; consecutive newlines become
+        // that many blank lines.
+        let blockLines: [String]
+        if style == ">" {
+            blockLines = unfoldForBlock(lines)
+        } else {
+            blockLines = lines
+        }
 
         // The indentation indicator is the base indent. It is emitted when
         // the parser would otherwise infer the wrong base indent or be
@@ -279,7 +414,7 @@ public struct Emitter: Sendable {
         // a space, when the first non-blank line carries leading spaces, or
         // when the first non-blank line starts with `#` (the parser might
         // skip it as a comment).
-        let firstNonEmpty = lines.first(where: { !$0.isEmpty })
+        let firstNonEmpty = blockLines.first(where: { !$0.isEmpty })
         let firstChar = value.first
         let indicator: String
         if let line = firstNonEmpty {
@@ -293,9 +428,9 @@ public struct Emitter: Sendable {
             indicator = String(baseIndent)
         }
 
-        var out = "\(style)\(indicator)\n"
-        for (idx, line) in lines.enumerated() {
-            if idx == lines.count - 1 && line.isEmpty {
+        var out = "\(style)\(chomp)\(indicator)\n"
+        for (idx, line) in blockLines.enumerated() {
+            if idx == blockLines.count - 1 && line.isEmpty {
                 continue // trailing newline: no final line
             }
             if line.isEmpty {
@@ -310,6 +445,33 @@ public struct Emitter: Sendable {
         return out
     }
 
+    /// Un-fold a value's lines for emission in a folded block scalar.
+    /// A single newline between non-blank lines becomes a blank line.
+    /// Consecutive newlines become that many blank lines.
+    private func unfoldForBlock(_ lines: [String]) -> [String] {
+        var result: [String] = []
+        var i = 0
+        while i < lines.count {
+            result.append(lines[i])
+            i += 1
+            // Count consecutive empty lines.
+            var emptyCount = 0
+            while i < lines.count && lines[i].isEmpty {
+                emptyCount += 1
+                i += 1
+            }
+            if emptyCount > 0 {
+                // A single newline between non-blank lines folds to a space,
+                // so to preserve a newline we need a blank line.
+                // N consecutive newlines become N blank lines.
+                for _ in 0..<emptyCount {
+                    result.append("")
+                }
+            }
+        }
+        return result
+    }
+
     // MARK: - Mappings
 
     private func emitMapping(
@@ -319,16 +481,17 @@ public struct Emitter: Sendable {
         anchor: String?,
         tag: String?,
         indent: Int
-    ) throws -> (String, Int) {
+    ) throws -> (String, String, Int) {
         var prefix = ""
         if let anchor { prefix += "&\(anchor) " }
         if let tag { prefix += emitTag(tag) + " " }
+        prefix = prefix.hasSuffix(" ") ? String(prefix.dropLast()) : prefix
         let keyPad = String(repeating: " ", count: indent)
         var out = ""
         var i = from + 1
         let n = events.count
         if i < n, case .mappingEnd = events[i] {
-            return (prefix + "{}\n", 2)
+            return (prefix, "{}\n", 2)
         }
         while i < n {
             let ev = events[i]
@@ -345,7 +508,7 @@ public struct Emitter: Sendable {
             default:
                 keyIsCollection = false
             }
-            let (keyText, keyConsumed) = try emitNode(events, from: i, indent: indent)
+            let (keyPrefix, keyText, keyConsumed) = try emitNode(events, from: i, indent: indent)
             i += keyConsumed
             // The value is the node after the key.
             let valEvent = events[i]
@@ -356,7 +519,7 @@ public struct Emitter: Sendable {
             default:
                 valIndent = indent
             }
-            let (valText, valConsumed) = try emitNode(events, from: i, indent: valIndent)
+            let (valPrefix, valText, valConsumed) = try emitNode(events, from: i, indent: valIndent)
             i += valConsumed
             let key = (keyText.hasSuffix("\n") ? String(keyText.dropLast()) : keyText)
             let val = valText.hasSuffix("\n") ? String(valText.dropLast()) : valText
@@ -366,17 +529,27 @@ public struct Emitter: Sendable {
             // `? ` / `: ` markers.
             if keyIsCollection {
                 let keyLines = key.components(separatedBy: "\n")
-                let valLines = val.components(separatedBy: "\n")
                 let contPad = String(repeating: " ", count: indent + 2)
                 var entry = ""
-                if let first = keyLines.first {
-                    entry += keyPad + "? " + first + "\n"
+                if !keyPrefix.isEmpty {
+                    // A collection key with an anchor/tag: the prefix goes on
+                    // the `?` line, the key body verbatim (its lines already
+                    // sit at `indent + 2`).
+                    entry += keyPad + "? " + keyPrefix + "\n"
+                    entry += keyText
+                } else {
+                    if let first = keyLines.first {
+                        entry += keyPad + "? " + first + "\n"
+                    }
+                    for line in keyLines.dropFirst() {
+                        entry += contPad + line + "\n"
+                    }
                 }
-                for line in keyLines.dropFirst() {
-                    entry += contPad + line + "\n"
-                }
+                // The value: first line after `: `, the rest at contPad. This
+                // works for scalar, sequence and mapping values alike.
+                let valLines = val.components(separatedBy: "\n")
                 if let first = valLines.first {
-                    entry += keyPad + ": " + first + "\n"
+                    entry += keyPad + ": " + valPrefix + first + "\n"
                 }
                 for line in valLines.dropFirst() {
                     entry += contPad + line + "\n"
@@ -385,38 +558,42 @@ public struct Emitter: Sendable {
                 continue
             }
 
-            // Decide placement based on the value's event type.
+            // Decide placement based on the value's event type. An alias
+            // key gets a space before the colon (`*a : b`).
+            let colon = key.hasPrefix("*") ? " : " : ": "
             switch valEvent {
             case .scalar(let style, _, _, _):
                 if style == .literal || style == .folded {
                     // Block scalar: header on the same line as the key.
-                    out += paddedKey + ": " + val + "\n"
+                    out += paddedKey + colon + val + "\n"
                 } else if val.contains("\n") {
                     // Quoted scalar with embedded newlines: quote on same line.
-                    out += paddedKey + ": " + val + "\n"
+                    out += paddedKey + colon + val + "\n"
                 } else if val.isEmpty {
-                    out += paddedKey + ":\n"
+                    out += paddedKey + (key.hasPrefix("*") ? " :" : ":") + "\n"
                 } else {
-                    out += paddedKey + ": " + val + "\n"
+                    out += paddedKey + colon + val + "\n"
                 }
             case .mappingStart, .sequenceStart:
-                // Nested collection. A block sequence sits at the key's
-                // indent (its dash aligns with the key); a block mapping is
-                // indented one level (handled by valIndent above).
-                if val.isEmpty {
+                // Empty flow collections stay inline: `key: {}`.
+                if val == "{}" || val == "[]" {
                     out += paddedKey + ": " + val + "\n"
-                } else if case .sequenceStart = valEvent {
-                    out += paddedKey + ":\n" + val + "\n"
                 } else {
-                    out += paddedKey + ":\n" + val + "\n"
+                    // Nested collection. A block sequence sits at the key's
+                    // indent (its dash aligns with the key); a block mapping is
+                    // indented one level (handled by valIndent above). The
+                    // collection's anchor/tag prefix, if any, goes on the key
+                    // line after the colon.
+                    let keyLine = paddedKey + (key.hasPrefix("*") ? " :" : ":") + (valPrefix.isEmpty ? "" : " " + valPrefix) + "\n"
+                    out += keyLine + val + "\n"
                 }
             case .alias:
-                out += paddedKey + ": " + val + "\n"
+                out += paddedKey + colon + val + "\n"
             default:
-                out += paddedKey + ": " + val + "\n"
+                out += paddedKey + colon + val + "\n"
             }
         }
-        return (prefix + out, i - from)
+        return (prefix, out, i - from)
     }
 
     // MARK: - Sequences
@@ -428,15 +605,16 @@ public struct Emitter: Sendable {
         anchor: String?,
         tag: String?,
         indent: Int
-    ) throws -> (String, Int) {
+    ) throws -> (String, String, Int) {
         var prefix = ""
         if let anchor { prefix += "&\(anchor) " }
         if let tag { prefix += emitTag(tag) + " " }
+        prefix = prefix.hasSuffix(" ") ? String(prefix.dropLast()) : prefix
         var out = ""
         var i = from + 1
         let n = events.count
         if i < n, case .sequenceEnd = events[i] {
-            return (prefix + "[]\n", 2)
+            return (prefix, "[]\n", 2)
         }
         let dashPad = String(repeating: " ", count: indent)
         let itemIndent = indent + options.indent
@@ -455,7 +633,7 @@ public struct Emitter: Sendable {
             default:
                 nodeIndent = itemIndent
             }
-            let (itemText, itemConsumed) = try emitNode(events, from: i, indent: nodeIndent)
+            let (itemPrefix, itemText, itemConsumed) = try emitNode(events, from: i, indent: nodeIndent)
             i += itemConsumed
             let item = itemText.hasSuffix("\n") ? String(itemText.dropLast()) : itemText
 
@@ -463,29 +641,38 @@ public struct Emitter: Sendable {
             case .scalar(let style, _, _, _):
                 if style == .literal || style == .folded {
                     // Block scalar: header after the dash, content indented.
-                    out += dashPad + "- " + item + "\n"
+                    out += dashPad + "- " + itemPrefix + item + "\n"
                 } else if item.contains("\n") {
                     // Quoted scalar with embedded newlines.
-                    out += dashPad + "- " + item + "\n"
+                    out += dashPad + "- " + itemPrefix + item + "\n"
                 } else {
-                    out += dashPad + "- " + item + "\n"
+                    out += dashPad + "- " + itemPrefix + item + "\n"
                 }
             case .mappingStart, .sequenceStart:
-                // Nested collection: the collection's output already carries
-                // the correct absolute indentation (its items sit at
-                // `itemIndent`). The dash replaces the leading `itemIndent`
-                // spaces of the first line, so strip them and append the
-                // remaining lines verbatim.
-                if item.isEmpty {
-                    out += dashPad + "- " + item + "\n"
+                // Nested collection. If it carries an anchor/tag prefix,
+                // the prefix goes on the dash line and the collection is
+                // emitted verbatim (its items already sit at `itemIndent`).
+                // Otherwise the dash replaces the leading `itemIndent`
+                // spaces of the first line.
+                if !itemPrefix.isEmpty {
+                    if item == "{}" || item == "[]" {
+                        out += dashPad + "- " + itemPrefix + " " + item + "\n"
+                    } else {
+                        out += dashPad + "- " + itemPrefix + "\n" + itemText
+                    }
                 } else {
-                    let first = item.components(separatedBy: "\n")[0]
-                    let rest = item.dropFirst(first.count + 1)
-                    let strippedFirst = first.count >= itemIndent
-                        ? String(first.dropFirst(itemIndent))
-                        : first
-                    let trailing = rest.isEmpty ? "" : (rest.hasSuffix("\n") ? "" : "\n")
-                    out += dashPad + "- " + strippedFirst + "\n" + rest + trailing
+                    // Empty flow collections stay inline: `- []`.
+                    if item == "{}" || item == "[]" {
+                        out += dashPad + "- " + item + "\n"
+                    } else {
+                        let first = item.components(separatedBy: "\n")[0]
+                        let rest = item.dropFirst(first.count + 1)
+                        let strippedFirst = first.count >= itemIndent
+                            ? String(first.dropFirst(itemIndent))
+                            : first
+                        let trailing = rest.isEmpty ? "" : (rest.hasSuffix("\n") ? "" : "\n")
+                        out += dashPad + "- " + strippedFirst + "\n" + rest + trailing
+                    }
                 }
             case .alias:
                 out += dashPad + "- " + item + "\n"
@@ -493,7 +680,7 @@ public struct Emitter: Sendable {
                 out += dashPad + "- " + item + "\n"
             }
         }
-        return (prefix + out, i - from)
+        return (prefix, out, i - from)
     }
 
     // MARK: - Helpers

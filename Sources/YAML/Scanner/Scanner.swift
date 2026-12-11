@@ -10,6 +10,8 @@ public final class Scanner {
     var tokens: [Token] = []
     /// Parallel to `tokens`: the byte span of each queued token.
     var tokenMarks: [TokenMark] = []
+    /// Marks in consumption order, filled by `next()`.
+    var consumedMarks: [TokenMark] = []
     private var tokensParsed = 0
 
     /// Append a synthetic mark (start == end) for a token that has no
@@ -85,6 +87,8 @@ public final class Scanner {
             try fetchMoreTokens()
         }
         let t = tokens.removeFirst()
+        let m = tokenMarks.removeFirst()
+        consumedMarks.append(m)
         lastConsumedWasFlowEnd = (t == .flowMappingEnd || t == .flowSequenceEnd)
         tokensParsed += 1
         return t
@@ -404,13 +408,14 @@ public final class Scanner {
             try savePossibleSimpleKey()
             let contentCol = lineContentColumn ?? reader.column
             let bracketCol = reader.column
+            let bracketOffset = reader.byteOffset
             reader.advance()
             flowLevel += 1
             flowKinds.append("[")
             flowMinColumns.append(bracketCol > contentCol ? contentCol + 1 : 1)
             simpleKeysAllowed = true
             tokens.append(.flowSequenceStart)
-            appendSyntheticMark()
+            appendContentMark(start: bracketOffset)
         case "{":
             // The whole flow collection may be a simple key at the outer
             // level (e.g. `{a: b}: c`), so record a possible simple key
@@ -418,15 +423,17 @@ public final class Scanner {
             try savePossibleSimpleKey()
             let contentCol = lineContentColumn ?? reader.column
             let bracketCol = reader.column
+            let bracketOffset = reader.byteOffset
             reader.advance()
             flowLevel += 1
             flowKinds.append("{")
             flowMinColumns.append(bracketCol > contentCol ? contentCol + 1 : 1)
             simpleKeysAllowed = true
             tokens.append(.flowMappingStart)
-            appendSyntheticMark()
+            appendContentMark(start: bracketOffset)
         case "]", "}":
             try removePossibleSimpleKey()
+            let bracketOffset = reader.byteOffset
             reader.advance()
             // A comment on the same line as the flow end is invalid.
             if reader.peek() == "#" {
@@ -440,7 +447,7 @@ public final class Scanner {
             if !flowKinds.isEmpty { flowKinds.removeLast() }
             simpleKeysAllowed = false
             tokens.append(c == "]" ? .flowSequenceEnd : .flowMappingEnd)
-            appendSyntheticMark()
+            appendContentMark(start: bracketOffset)
         case ",":
             simpleKeysAllowed = true
             try removePossibleSimpleKey()
@@ -482,9 +489,10 @@ public final class Scanner {
                 }
                 simpleKeysAllowed = true
                 try removePossibleSimpleKey()
+                let dashOffset = reader.byteOffset
                 reader.advance()
                 tokens.append(.blockEntry)
-                appendSyntheticMark()
+                appendContentMark(start: dashOffset)
             } else {
                 try savePossibleSimpleKey()
                 simpleKeysAllowed = false
@@ -506,9 +514,10 @@ public final class Scanner {
                 }
                 simpleKeysAllowed = flowLevel == 0
                 try removePossibleSimpleKey()
+                let questionOffset = reader.byteOffset
                 reader.advance()
                 tokens.append(.key)
-                appendSyntheticMark()
+                appendContentMark(start: questionOffset)
             } else {
                 try savePossibleSimpleKey()
                 simpleKeysAllowed = false
@@ -558,9 +567,10 @@ public final class Scanner {
                     simpleKeysAllowed = flowLevel == 0
                     try removePossibleSimpleKey()
                 }
+                let colonOffset = reader.byteOffset
                 reader.advance()
                 tokens.append(.value)
-                appendSyntheticMark()
+                appendContentMark(start: colonOffset)
             } else {
                 // A stale flow-level simple key (saved on an earlier line)
                 // followed by a new plain-scalar on a later line means the

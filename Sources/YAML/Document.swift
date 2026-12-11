@@ -1,0 +1,172 @@
+import Foundation
+
+/// A byte span in the source text.
+public struct Span: Equatable, Sendable {
+    public let start: Int
+    public let end: Int
+
+    init(start: Int, end: Int) {
+        self.start = start
+        self.end = end
+    }
+}
+
+/// A node in the document tree, with a span over the source text.
+public indirect enum DocumentNode: Equatable, Sendable {
+    case scalar(value: Value, span: Span)
+    case mapping(entries: [DocumentMappingEntry], span: Span)
+    case sequence(elements: [DocumentNode], span: Span)
+
+    public var value: Value? {
+        switch self {
+        case .scalar(let v, _): return v
+        default: return nil
+        }
+    }
+
+    public var span: Span {
+        switch self {
+        case .scalar(_, let s), .mapping(_, let s), .sequence(_, let s): return s
+        }
+    }
+
+    public var isMapping: Bool {
+        if case .mapping = self { return true }
+        return false
+    }
+
+    public var isSequence: Bool {
+        if case .sequence = self { return true }
+        return false
+    }
+
+    public var mappingEntries: [DocumentMappingEntry] {
+        if case .mapping(let entries, _) = self { return entries }
+        return []
+    }
+
+    public var sequenceElements: [DocumentNode] {
+        if case .sequence(let elements, _) = self { return elements }
+        return []
+    }
+}
+
+/// A key-value pair in a mapping node.
+public struct DocumentMappingEntry: Equatable, Sendable {
+    public let key: DocumentNode
+    public let value: DocumentNode
+
+    init(key: DocumentNode, value: DocumentNode) {
+        self.key = key
+        self.value = value
+    }
+}
+
+/// A YAML document with span-annotated nodes over the source text.
+///
+/// Supports replacing, adding, and removing values by path while
+/// preserving all other bytes (comments, blank lines, scalar styles,
+/// key order) verbatim.
+public struct Document {
+    public let source: String
+    public let root: DocumentNode?
+
+    /// Edits to apply: (span, replacement text).
+    private var edits: [(span: Span, replacement: String)] = []
+
+    /// Parse a YAML document, building a span-annotated tree.
+    public init(source: String) throws {
+        self.source = source
+        let bytes = Array(source.utf8)
+        let scanner = try Scanner(bytes)
+        let tokens = try scanner.all()
+        let marks = scanner.consumedMarks
+
+        guard tokens.count == marks.count else {
+            throw DocumentError.markMismatch
+        }
+
+        let builder = DocumentBuilder(tokens: tokens, marks: marks)
+        self.root = try builder.build()
+    }
+
+    /// Replace the value at the given path.
+    public mutating func replace(at path: [String], with value: Value) throws {
+        guard let node = node(at: path) else {
+            throw DocumentError.pathNotFound(path)
+        }
+        let text = try Self.render(value: value)
+        edits.append((span: node.span, replacement: text))
+    }
+
+    /// Remove the value at the given path.
+    public mutating func remove(at path: [String]) throws {
+        guard let node = node(at: path) else {
+            throw DocumentError.pathNotFound(path)
+        }
+        edits.append((span: node.span, replacement: ""))
+    }
+
+    /// Add a new key-value pair to the mapping at the given path.
+    public mutating func add(at path: [String], key: String, value: Value) throws {
+        guard let parent = node(at: path), parent.isMapping else {
+            throw DocumentError.notAMapping(path)
+        }
+        let text = try Self.renderEntry(key: key, value: value)
+        let entries = parent.mappingEntries
+        guard let lastEntry = entries.last else {
+            let span = Span(start: parent.span.start, end: parent.span.start)
+            edits.append((span: span, replacement: text))
+            return
+        }
+        let lastValueSpan = lastEntry.value.span
+        let insertPoint = Span(start: lastValueSpan.end, end: lastValueSpan.end)
+        edits.append((span: insertPoint, replacement: "\n" + text))
+    }
+
+    /// The source text with all edits applied.
+    public var output: String {
+        var result = source
+        for edit in edits.reversed() {
+            let start = edit.span.start
+            let end = edit.span.end
+            let s = result.startIndex
+            let si = result.index(s, offsetBy: start)
+            let ei = result.index(s, offsetBy: end)
+            result = String(result[..<si]) + edit.replacement + String(result[ei...])
+        }
+        return result
+    }
+
+    /// Find the node at the given path.
+    private func node(at path: [String]) -> DocumentNode? {
+        guard let root else { return nil }
+        var current = root
+        for key in path {
+            if current.isMapping {
+                guard let entry = current.mappingEntries.first(where: {
+                    if case .scalar(let v, _) = $0.key, case .string(let s) = v, s == key {
+                        return true
+                    }
+                    return false
+                }) else { return nil }
+                current = entry.value
+            } else if current.isSequence {
+                guard let idx = Int(key), idx < current.sequenceElements.count else {
+                    return nil
+                }
+                current = current.sequenceElements[idx]
+            } else {
+                return nil
+            }
+        }
+        return current
+    }
+}
+
+/// Errors from the Document layer.
+public enum DocumentError: Error, Equatable {
+    case markMismatch
+    case pathNotFound([String])
+    case notAMapping([String])
+}

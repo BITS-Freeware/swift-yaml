@@ -494,7 +494,10 @@ public struct Emitter: Sendable {
         if options.canonical {
             if let line = firstNonEmpty {
                 let leading = line.prefix(while: { $0 == " " }).count
-                indicator = leading > 0 ? String(baseIndent) : ""
+                // A first non-empty line that starts with `#` would be
+                // parsed as a comment unless the indent indicator forces
+                // it to be content (R4YG).
+                indicator = (leading > 0 || line.hasPrefix("#")) ? String(baseIndent) : ""
             } else {
                 indicator = String(baseIndent)
             }

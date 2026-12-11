@@ -175,8 +175,7 @@ public struct Emitter: Sendable {
         case .mappingStart(let flow, let anchor, let tag):
             return try emitMapping(events, from: from, flow: flow, anchor: anchor, tag: tag, indent: indent)
         case .sequenceStart(let flow, let anchor, let tag):
-            let effectiveFlow = options.canonical ? false : flow
-            return try emitSequence(events, from: from, flow: effectiveFlow, anchor: anchor, tag: tag, indent: indent)
+            return try emitSequence(events, from: from, flow: flow, anchor: anchor, tag: tag, indent: indent)
         default:
             return ("", "", 1)
         }
@@ -383,23 +382,37 @@ public struct Emitter: Sendable {
         let contPad = String(repeating: " ", count: indent + options.indent)
         var out = "'"
         let parts = value.components(separatedBy: "\n")
-        let newlineCount = parts.count - 1
-        if newlineCount == 0 {
+        if parts.count == 1 {
             out += value.replacingOccurrences(of: "'", with: "''")
         } else {
             out += parts[0].replacingOccurrences(of: "'", with: "''")
-            // A single-quoted scalar needs a blank line (two newlines) to
-            // represent a line break; a lone newline would fold to a space.
-            // So the output always has one more newline than the value.
-            out += "\n"
-            for i in 0..<newlineCount {
-                out += "\n"
-                if i == newlineCount - 1 {
+            // A single source newline folds to a space; a run of K source
+            // newlines (K >= 2) folds to K-1 value newlines. So to emit V
+            // value newlines, write V+1 source newlines. The continuation
+            // part must be indented (contPad) on its own line.
+            var pending = 0
+            for part in parts.dropFirst() {
+                if part.isEmpty {
+                    pending += 1
+                } else {
+                    let srcNewlines = pending + 2
+                    for _ in 0..<srcNewlines {
+                        out += "\n"
+                    }
                     out += contPad
+                    out += part.replacingOccurrences(of: "'", with: "''")
+                    pending = 0
                 }
             }
-            for part in parts.dropFirst() {
-                out += part.replacingOccurrences(of: "'", with: "''")
+            // Trailing newlines in the value. The continuation indent must
+            // be present after the last newline so the parser can
+            // distinguish the closing quote from content.
+            if pending > 0 {
+                let srcNewlines = pending + 1
+                for _ in 0..<srcNewlines {
+                    out += "\n"
+                }
+                out += contPad
             }
         }
         out += "'"
@@ -421,8 +434,13 @@ public struct Emitter: Sendable {
                 if scalar.value < 0x20 || scalar.value == 0x7F {
                     out += String(format: "\\x%02X", scalar.value)
                 } else if options.canonical && scalar.value > 0x7E {
-                    // Canonical form escapes non-ASCII as \uXXXX (G4RS, H3Z8).
-                    out += String(format: "\\u%04X", scalar.value)
+                    // Canonical form escapes non-ASCII as \uXXXX (G4RS, H3Z8);
+                    // code points above the BMP need the 8-digit \U form.
+                    if scalar.value > 0xFFFF {
+                        out += String(format: "\\U%08X", scalar.value)
+                    } else {
+                        out += String(format: "\\u%04X", scalar.value)
+                    }
                 } else {
                     out.unicodeScalars.append(scalar)
                 }
@@ -451,15 +469,14 @@ public struct Emitter: Sendable {
         let baseIndent = indent + options.indent
         let lines = value.components(separatedBy: "\n")
 
-        // Chomping indicator: `|-` strips the trailing newline, `|+` keeps
-        // all trailing newlines, `|` (clip) keeps exactly one. In canonical
-        // mode the indicator is derived from the value's trailing newlines
-        // for block scalars (literal and folded): zero → strip, one → clip,
-        // two or more → keep. For values that are entirely newlines (or
-        // empty), keep is used because clip and keep produce the same value
-        // and the oracles prefer the explicit form.
+        // Chomping indicator derived from the value's trailing newlines in
+        // all modes: zero → strip, one → clip, two or more → keep. A value
+        // that is entirely newlines (or empty) uses keep because clip and
+        // keep produce the same value and the oracles prefer the explicit
+        // form. (Clip always preserves exactly one trailing newline, so it
+        // would corrupt a value that has none or more than one.)
         let chomp: String
-        if options.canonical && (style == "|" || style == ">") {
+        if style == "|" || style == ">" {
             var trailing = 0
             for ch in value.reversed() {
                 if ch != "\n" { break }
@@ -481,13 +498,15 @@ public struct Emitter: Sendable {
             blockLines = lines
         }
 
-        // The indentation indicator is the base indent. In canonical mode
-        // it is emitted for folded scalars whenever nested, and for literal
+        // The indentation indicator is the content's indent *relative* to
+        // the parent node, which is `options.indent` (the parser adds it to
+        // the parent's indent to get the absolute content column). It is
+        // emitted for folded scalars whenever nested, and for literal
         // scalars when the value is empty or whitespace-only, or when the
         // first non-blank line carries leading spaces. In non-canonical mode
-        // it is emitted when the value starts with a space, when the first
-        // non-blank line carries leading spaces, or when the first non-blank
-        // line starts with `#` (the parser might skip it as a comment).
+        // it is also emitted when the value starts with a space, or when the
+        // first non-blank line starts with `#` (the parser might otherwise
+        // skip it as a comment).
         let firstNonEmpty = blockLines.first(where: { !$0.isEmpty })
         let firstChar = value.first
         let indicator: String
@@ -497,19 +516,19 @@ public struct Emitter: Sendable {
                 // A first non-empty line that starts with `#` would be
                 // parsed as a comment unless the indent indicator forces
                 // it to be content (R4YG).
-                indicator = (leading > 0 || line.hasPrefix("#")) ? String(baseIndent) : ""
+                indicator = (leading > 0 || line.hasPrefix("#")) ? String(options.indent) : ""
             } else {
-                indicator = String(baseIndent)
+                indicator = String(options.indent)
             }
         } else if let line = firstNonEmpty {
             let leading = line.prefix(while: { $0 == " " }).count
             if firstChar == " " || leading > 0 || line.hasPrefix("#") {
-                indicator = String(baseIndent)
+                indicator = String(options.indent)
             } else {
                 indicator = ""
             }
         } else {
-            indicator = String(baseIndent)
+            indicator = String(options.indent)
         }
 
         var out = "\(style)\(indicator)\(chomp)\n"
@@ -544,18 +563,17 @@ public struct Emitter: Sendable {
                 emptyCount += 1
                 i += 1
             }
-            // In canonical mode, a single newline between non-blank lines
+            // A single newline between two non-blank, base-indented lines
             // folds to a space, so an extra blank line is needed to
             // preserve the break (4Q9F, TS54). This only applies when both
             // adjacent lines are at the base indent (no leading spaces);
             // if either line is more-indented, the break is already
             // preserved by the indentation (6VJK, 7T8X). The trailing
             // empty line is an artifact of splitting on \n and gets no
-            // extra blank. In non-canonical mode, K empty lines become K
-            // blank lines (4QFQ, B3HG, F6MC).
+            // extra blank.
             let isTrailing = (i == lines.count)
             let blanks: Int
-            if options.canonical && !isTrailing {
+            if !isTrailing {
                 let prevLine = result.last ?? ""
                 let nextLine = lines[i]
                 let prevNonEmpty = !prevLine.isEmpty
@@ -659,6 +677,10 @@ public struct Emitter: Sendable {
                 if case .scalar(let style, _, _, _) = valEvent {
                     valIsBlockScalar = (style == .literal || style == .folded)
                 } else { valIsBlockScalar = false }
+                let valIsBlockSequence: Bool
+                if case .sequenceStart = valEvent {
+                    valIsBlockSequence = true
+                } else { valIsBlockSequence = false }
                 var entry = ""
                 if !keyPrefix.isEmpty {
                     // A collection key with an anchor/tag: the prefix goes on
@@ -684,14 +706,52 @@ public struct Emitter: Sendable {
                 let valFirst = valLines.first.map { deindent($0, valIndent) } ?? ""
                 if valPrefix.isEmpty && valFirst.isEmpty {
                     entry += keyPad + ":\n"
-                } else {
-                    entry += keyPad + ": " + valPrefix + valFirst + "\n"
-                }
-                for line in valLines.dropFirst() {
-                    if valIsBlockScalar {
-                        entry += line + "\n"
+                } else if val.hasPrefix("[") || val.hasPrefix("{") {
+                    // Flow collection: single-line, inline after the prefix.
+                    let body = val.trimmingCharacters(in: .newlines)
+                    entry += keyPad + ": " + (valPrefix.isEmpty ? "" : valPrefix + " ") + body + "\n"
+                } else if !valPrefix.isEmpty && val.contains("\n") {
+                    // Multi-line collection value with a tag/anchor prefix:
+                    // the prefix goes on the `:` line alone; the collection
+                    // body is re-indented to `contPad` on subsequent lines.
+                    // Block scalars are kept verbatim (their lines already
+                    // sit at the right columns). Block sequences are
+                    // re-indented so their dashes align with the key.
+                    entry += keyPad + ": " + valPrefix + "\n"
+                    for line in valLines {
+                        if valIsBlockScalar {
+                            entry += line + "\n"
+                        } else if valIsBlockSequence {
+                            entry += keyPad + line + "\n"
+                        } else {
+                            entry += contPad + deindent(line, valIndent) + "\n"
+                        }
+                    }
+                } else if valIsBlockSequence {
+                    // A block sequence value: the first dash merges into the
+                    // `: ` line (no prefix), or the prefix goes on the `: `
+                    // line alone and the sequence body starts on the next
+                    // line (with a prefix). Continuation lines are re-padded
+                    // to `contPad` so their dashes align.
+                    if valPrefix.isEmpty {
+                        entry += keyPad + ": " + valFirst + "\n"
+                        for line in valLines.dropFirst() {
+                            entry += contPad + deindent(line, valIndent) + "\n"
+                        }
                     } else {
-                        entry += contPad + deindent(line, valIndent) + "\n"
+                        entry += keyPad + ": " + valPrefix + "\n"
+                        for line in valLines {
+                            entry += contPad + deindent(line, valIndent) + "\n"
+                        }
+                    }
+                } else {
+                    entry += keyPad + ": " + (valPrefix.isEmpty ? "" : valPrefix + " ") + valFirst + "\n"
+                    for line in valLines.dropFirst() {
+                        if valIsBlockScalar {
+                            entry += line + "\n"
+                        } else {
+                            entry += contPad + deindent(line, valIndent) + "\n"
+                        }
                     }
                 }
                 out += entry
@@ -739,7 +799,12 @@ public struct Emitter: Sendable {
             case .mappingStart, .sequenceStart:
                 // Empty flow collections stay inline: `key: {}`.
                 if val == "{}" || val == "[]" {
-                    out += paddedKey + ": " + val + "\n"
+                    out += paddedKey + ": " + (valPrefix.isEmpty ? "" : valPrefix + " ") + val + "\n"
+                } else if val.hasPrefix("{") || val.hasPrefix("[") {
+                    // Flow collections are single-line: keep them inline
+                    // after the prefix (a prefix on its own line would
+                    // strand the tag and break the parse).
+                    out += paddedKey + colon + (valPrefix.isEmpty ? "" : valPrefix + " ") + val + "\n"
                 } else {
                     // Nested collection. A block sequence sits at the key's
                     // indent (its dash aligns with the key); a block mapping is
@@ -820,23 +885,55 @@ public struct Emitter: Sendable {
                 // Otherwise the dash replaces the leading `itemIndent`
                 // spaces of the first line.
                 if !itemPrefix.isEmpty {
-                    if item == "{}" || item == "[]" {
+                    if item == "{}" || item == "[]"
+                        || item.hasPrefix("{") || item.hasPrefix("[") {
+                        // Empty or flow collections are single-line: keep
+                        // them inline after the prefix.
                         out += dashPad + "- " + itemPrefix + " " + item + "\n"
                     } else {
                         out += dashPad + "- " + itemPrefix + "\n" + itemText
                     }
                 } else {
-                    // Empty flow collections stay inline: `- []`.
-                    if item == "{}" || item == "[]" {
+                    // Empty or flow collections are single-line: keep them
+                    // inline after the dash.
+                    if item == "{}" || item == "[]"
+                        || item.hasPrefix("{") || item.hasPrefix("[") {
                         out += dashPad + "- " + item + "\n"
                     } else {
                         let first = item.components(separatedBy: "\n")[0]
-                        let rest = item.dropFirst(first.count + 1)
+                        // The nested collection's lines carry `itemIndent`
+                        // leading spaces (its own `dashPad`/`keyPad`). Strip
+                        // those to see what the first line actually is.
                         let strippedFirst = first.count >= itemIndent
                             ? String(first.dropFirst(itemIndent))
                             : first
+                        // The "dash replaces leading spaces" optimization
+                        // works for both nested block mappings and nested
+                        // block sequences: the nested collection's lines
+                        // carry `itemIndent` leading spaces, and shifting
+                        // every line by `delta = 2 - options.indent` keeps
+                        // them aligned with the merged dash.
+                        let delta = 2 - options.indent
+                        let rest = item.dropFirst(first.count + 1)
                         let trailing = rest.isEmpty ? "" : (rest.hasSuffix("\n") ? "" : "\n")
-                        out += dashPad + "- " + strippedFirst + "\n" + rest + trailing
+                        func shiftLine(_ line: String) -> String {
+                            guard delta != 0 else { return line }
+                            // An empty line has no leading spaces to shift;
+                            // shifting it would fabricate a phantom space
+                            // that misaligns the following item.
+                            if line.isEmpty { return "" }
+                            let lead = line.prefix(while: { $0 == " " }).count
+                            let newLead = max(0, lead + delta)
+                            return String(repeating: " ", count: newLead)
+                                + line.dropFirst(lead)
+                        }
+                        let restLines = rest.components(separatedBy: "\n")
+                        var newRest = ""
+                        for (idx, line) in restLines.enumerated() {
+                            newRest += shiftLine(line)
+                            if idx < restLines.count - 1 { newRest += "\n" }
+                        }
+                        out += dashPad + "- " + strippedFirst + "\n" + newRest + trailing
                     }
                 }
             case .alias:

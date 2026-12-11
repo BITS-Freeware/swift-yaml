@@ -174,9 +174,21 @@ public struct Emitter: Sendable {
     /// (a plain string that is plain-safe stays plain, otherwise it is
     /// double-quoted).
     private func canonicalScalarStyle(eventStyle: ScalarStyle, value: String) -> ScalarStyle {
-        // Preserve block and quoted styles.
-        if eventStyle == .literal || eventStyle == .folded
-            || eventStyle == .singleQuoted || eventStyle == .doubleQuoted {
+        // Preserve quoted styles.
+        if eventStyle == .singleQuoted || eventStyle == .doubleQuoted {
+            return eventStyle
+        }
+        // Block styles: convert to double-quoted if the value cannot
+        // round-trip as a block scalar. A line that is only spaces
+        // (but not empty) cannot be represented: the block emitter
+        // strips trailing spaces, so the value would change.
+        if eventStyle == .literal || eventStyle == .folded {
+            let hasSpaceOnlyLine = value
+                .split(separator: "\n", omittingEmptySubsequences: false)
+                .contains { line in
+                    !line.isEmpty && line.allSatisfy { $0 == " " }
+                }
+            if hasSpaceOnlyLine { return .doubleQuoted }
             return eventStyle
         }
         // Empty value: plain.

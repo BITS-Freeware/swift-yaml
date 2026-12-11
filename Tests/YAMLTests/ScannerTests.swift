@@ -279,6 +279,27 @@ final class ScannerTests: XCTestCase {
                        [.scalar(value: "a b", style: .folded)])
     }
 
+    func testLiteralBlockScalarLeadingBlankLine() throws {
+        // A blank line before the first content line of a detected-indent
+        // block scalar is a leading line break of the scalar (R4YG).
+        let input = "- |\n \n  a\n"
+        XCTAssertEqual(try body(input),
+                       [.blockSequenceStart,
+                        .blockEntry,
+                        .scalar(value: "\na\n", style: .literal),
+                        .blockEnd])
+    }
+
+    func testFoldedBlockScalarLeadingBlankLine() throws {
+        // Same rule for folded scalars (7T8X).
+        let input = "- >\n \n  a\n"
+        XCTAssertEqual(try body(input),
+                       [.blockSequenceStart,
+                        .blockEntry,
+                        .scalar(value: "\na\n", style: .folded),
+                        .blockEnd])
+    }
+
     func testBlockScalarExplicitIndentationIndicator() throws {
         // Indentation indicator `2` means content is indented by 2.
         let input = "|2\n  a\n  b\n"

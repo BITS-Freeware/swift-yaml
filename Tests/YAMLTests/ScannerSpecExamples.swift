@@ -987,7 +987,7 @@ func testSpecExample8_1_block_scalar_header() throws {
 func testSpecExample8_10_folded_lines_8_13_final_empty_lines() throws {
     let input = ">\n\n folded\n line\n\n next\n line\n   * bullet\n\n   * list\n   * lines\n\n last\n line\n\n# Comment\n"
     XCTAssertEqual(try body(input),
-                       [.scalar(value: "folded line\nnext line\n  * bullet\n\n  * list\n  * lines\n\nlast line\n", style: .folded)]
+                       [.scalar(value: "\nfolded line\nnext line\n  * bullet\n\n  * list\n  * lines\n\nlast line\n", style: .folded)]
     )
 }
 
@@ -1138,7 +1138,7 @@ func testSpecExample8_2_block_indentation_indicator() throws {
                        .blockEntry,
                        .scalar(value: "detected\n", style: .literal),
                        .blockEntry,
-                       .scalar(value: "# detected\n", style: .folded),
+                       .scalar(value: "\n\n# detected\n", style: .folded),
                        .blockEntry,
                        .scalar(value: " explicit\n", style: .literal),
                        .blockEntry,
@@ -1294,7 +1294,7 @@ func testSpecExample8_7_literal_scalar() throws {
 func testSpecExample8_8_literal_content() throws {
     let input = "|\n \n  \n  literal\n   \n  \n  text\n\n # Comment\n"
     XCTAssertEqual(try body(input),
-                       [.scalar(value: "literal\n\n\ntext\n", style: .literal)]
+                       [.scalar(value: "\n\nliteral\n \n\ntext\n", style: .literal)]
     )
 }
 

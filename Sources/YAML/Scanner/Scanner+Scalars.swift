@@ -558,7 +558,9 @@ extension Scanner {
                 // Capture the blank line as content.
                 for _ in 0..<n { reader.advance() }
                 reader.advance()
-                lines.append("")
+                let bi = baseIndent ?? 0
+                let excess = n > bi ? String(repeating: " ", count: n - bi) : ""
+                lines.append(excess)
                 continue
             }
             // First non-blank line. Without an explicit indicator the block's
@@ -630,12 +632,15 @@ extension Scanner {
         let style: ScalarStyle = (indicator == "|") ? .literal : .folded
         // If no non-blank line was ever detected, the block has no content
         // lines; the leading blank lines are the trailing blank lines that
-        // keep chomping preserves.
+        // keep chomping preserves. Otherwise, the blank lines before the
+        // first content line are leading line breaks of the scalar (the
+        // break after the indicator line was already consumed), so they are
+        // prepended as empty content lines.
         let finalLines: [String]
         if !indentDetected {
             finalLines = Array(repeating: "", count: leadingBlanks)
         } else {
-            finalLines = lines
+            finalLines = Array(repeating: "", count: leadingBlanks) + lines
         }
         let value = assembleBlockScalar(lines: finalLines, style: style, chomp: chomp)
         tokens.append(.scalar(value: value, style: style))

@@ -3,6 +3,7 @@
 Older status log lines, moved out of `STATUS.md` to keep it short. Newest
 first.
 
+- 2026-12-10: M2 — scanner: an anchor/alias name is a run of non-blank, non-break, non-flow-indicator characters (`:` and `?` are part of the name; 2SXE/W5VH/Y2GN); conformance 350 → 353/402; removed 2SXE/W5VH/Y2GN; added 1 ScannerTest; check.sh green; pushed `2e2c693`.
 - 2026-12-09: M2 — scanner: a tab in the indentation region of a plain-scalar continuation line is foldable whitespace, not content (NB6Z/UV7Q/HS5T). Conformance 347 → 350/402; removed NB6Z/UV7Q/HS5T; added 1 ScannerTest; corrected spec-example 7_12 to the oracle.
 - 2026-12-09: M2 — scanner: tag body stops at a flow indicator (`,` `]` `}`) in flow context, matching the plain-scalar rule (WZ62: `!!str,` was swallowing the comma into the suffix). Conformance 346 → 347/402; removed WZ62; added 3 ScannerTests; corrected spec-example 7_2 to the oracle.
 - 2026-12-09: M2 — parser: accept anchor and tag in either order (the scanner emits them in source order, so `!!str &a` yields a tag token before the anchor; the spec allows both). Conformance 343 → 346/402; removed 9KAX, CUP7, HMQ5; added ParserTests (6 cases).

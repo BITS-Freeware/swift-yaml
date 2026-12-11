@@ -597,7 +597,9 @@ public struct Emitter: Sendable {
             // placing it after `? ` / `: `; collection continuation lines
             // are re-padded to `indent + 2`, while block-scalar continuation
             // lines already sit at the right indent and are kept verbatim.
-            if keyNeedsExplicit {
+            // An empty flow collection key (`[]` or `{}`) is self-delimiting
+            // on one line and does not need the `? ` wrapper (`[]: x`).
+            if keyNeedsExplicit && key != "[]" && key != "{}" {
                 let keyLines = key.components(separatedBy: "\n")
                 let contPad = String(repeating: " ", count: indent + 2)
                 func deindent(_ s: String, _ n: Int) -> String {

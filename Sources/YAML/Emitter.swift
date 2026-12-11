@@ -209,7 +209,12 @@ public struct Emitter: Sendable {
             if hasNonASCII { return .doubleQuoted }
             return .plain
         }
-        return .doubleQuoted
+        // Not plain-safe: prefer single-quoted (the minimal quoting style).
+        // Double-quoted is only needed when the value has non-ASCII
+        // characters that must be escaped as \uXXXX (8CWC).
+        let hasNonASCII = value.unicodeScalars.contains { $0.value > 0x7E }
+        if hasNonASCII { return .doubleQuoted }
+        return .singleQuoted
     }
 
     /// Whether a single-line value can be emitted as a plain scalar in
@@ -223,6 +228,9 @@ public struct Emitter: Sendable {
         if value.hasPrefix(" ") { return false }
         // Must not end with a space.
         if value.hasSuffix(" ") { return false }
+        // Must not end with a colon: in block context a trailing `:` is the
+        // mapping indicator, so `key::` + `: value` is ambiguous (8CWC).
+        if value.hasSuffix(":") { return false }
         // Must not contain `: ` or ` #` (colon+space or space+hash).
         if value.contains(": ") || value.contains(" #") { return false }
         // Indicator characters. In block context, `-`, `?`, `:` are only

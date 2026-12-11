@@ -1,7 +1,7 @@
 import Foundation
 
 /// One entry in a composed mapping, keeping the key order of the document.
-public struct MappingEntry: Equatable, Sendable {
+public struct MappingEntry: Hashable, Sendable {
     public let key: Value
     public let value: Value
 
@@ -17,7 +17,7 @@ public struct MappingEntry: Equatable, Sendable {
 /// A mapping is an ordered array of entries so that a mapping's key order is
 /// preserved. A duplicate key is a composition error (reported by the
 /// composer, not representable here).
-public enum Value: Equatable, Sendable {
+public enum Value: Hashable, Sendable {
     case string(String)
     case int(Int64)
     case float(Double)

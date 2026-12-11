@@ -118,10 +118,11 @@ public final class Composer {
                 throw CompositionError("nesting depth exceeds the limit")
             }
             var entries: [MappingEntry] = []
+            var seenKeys: Set<Value> = []
             while !events[index].isMappingEnd() {
                 let key = try composeNode()
                 let value = try composeNode()
-                if entries.contains(where: { $0.key == key }) {
+                if !seenKeys.insert(key).inserted {
                     throw CompositionError("duplicate key")
                 }
                 entries.append(MappingEntry(key: key, value: value))

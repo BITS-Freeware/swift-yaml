@@ -18,7 +18,8 @@ let package = Package(
         .testTarget(
             name: "YAMLTests",
             dependencies: ["YAML"],
-            path: "Tests/YAMLTests"
+            path: "Tests/YAMLTests",
+            exclude: ["fixtures"]
         ),
         .testTarget(
             name: "ConformanceTests",
@@ -35,6 +36,11 @@ let package = Package(
             name: "Probe",
             dependencies: ["YAML"],
             path: "Tools/Probe"
+        ),
+        .executableTarget(
+            name: "Benchmark",
+            dependencies: ["YAML"],
+            path: "Tools/Benchmark"
         ),
     ]
 )

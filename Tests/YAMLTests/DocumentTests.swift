@@ -134,4 +134,43 @@ final class DocumentTests: XCTestCase {
         try doc.replace(at: ["name"], with: .string("naïve"))
         XCTAssertEqual(doc.output, "name: naïve\ncount: 2\n")
     }
+
+    func testAddNestedMappingIsIndented() throws {
+        let source = try fixture()
+        var doc = try Document(source: source)
+        let before = lines(source)
+        try doc.add(at: ["app"], key: "logging", value: .mapping([
+            MappingEntry(key: .string("level"), value: .string("info")),
+            MappingEntry(key: .string("file"), value: .string("/tmp/log.txt")),
+        ]))
+        let after = lines(doc.output)
+        // `app`'s last entry is `limits` (a nested mapping), so the new
+        // key is appended after `limits`'s last child (`min: 0`, line 11).
+        // `logging:` is at the app indent (2 spaces); its children at 4.
+        XCTAssertEqual(after[12], "  logging:")
+        XCTAssertEqual(after[13], "    level: info")
+        XCTAssertEqual(after[14], "    file: /tmp/log.txt")
+        XCTAssertEqual(after[15], "defaults: &defaults")
+        // Every other line is unchanged.
+        for i in before.indices where !(12...14).contains(i) {
+            let expectedIndex = i < 12 ? i : i + 3
+            XCTAssertEqual(before[i], after[expectedIndex], "line \(i) must be unchanged")
+        }
+    }
+
+    func testReplaceScalarWithSequenceIsIndented() throws {
+        let source = "app:\n  retries: 3\n  timeout: 30.5\n"
+        var doc = try Document(source: source)
+        try doc.replace(at: ["app", "retries"], with: .sequence([
+            .int(1), .int(2), .int(3),
+        ]))
+        XCTAssertEqual(doc.output, "app:\n  retries:\n    - 1\n    - 2\n    - 3\n  timeout: 30.5\n")
+    }
+
+    func testAddSequenceValueIsIndented() throws {
+        let source = "app:\n  retries: 3\n"
+        var doc = try Document(source: source)
+        try doc.add(at: ["app"], key: "tags", value: .sequence([.string("a"), .string("b")]))
+        XCTAssertEqual(doc.output, "app:\n  retries: 3\n  tags:\n    - a\n    - b\n")
+    }
 }

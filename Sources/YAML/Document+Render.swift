@@ -2,9 +2,14 @@ import Foundation
 
 /// Rendering of `Value` trees to YAML text, used when an edited
 /// subtree must be re-emitted.
+///
+/// Rendering is indent-aware: a nested mapping or sequence is emitted on
+/// its own lines, indented relative to the surrounding context, so that
+/// adding or replacing a collection produces valid YAML.
 extension Document {
-    /// Render a value as YAML text.
-    static func render(value: Value) throws -> String {
+    /// Render a value as YAML text, with `indent` as the base indentation
+    /// for the value's own lines.
+    static func render(value: Value, indent: String = "") throws -> String {
         switch value {
         case .string(let s):
             return Self.renderScalar(s)
@@ -19,19 +24,48 @@ extension Document {
         case .sequence(let elements):
             var lines: [String] = []
             for element in elements {
-                let rendered = try render(value: element)
-                lines.append("- " + rendered)
+                switch element {
+                case .mapping(let entries):
+                    // A mapping item: first entry on the dash line, the
+                    // rest aligned two columns in.
+                    lines.append(try Self.renderMapping(
+                        entries, firstPrefix: indent + "- ", indent: indent + "  "))
+                case .sequence(let inner):
+                    // A nested sequence: the dash is alone, items indented.
+                    lines.append(indent + "-")
+                    lines.append(try Self.render(value: .sequence(inner), indent: indent + "  "))
+                default:
+                    let rendered = try Self.render(value: element, indent: indent)
+                    lines.append(indent + "- " + rendered)
+                }
             }
             return lines.joined(separator: "\n")
         case .mapping(let entries):
-            var lines: [String] = []
-            for entry in entries {
-                let keyText = Self.renderKey(entry.key)
-                let valueText = try render(value: entry.value)
-                lines.append(keyText + ": " + valueText)
-            }
-            return lines.joined(separator: "\n")
+            return try Self.renderMapping(entries, firstPrefix: indent, indent: indent)
         }
+    }
+
+    /// Render a mapping's entries. `firstPrefix` is prepended to the first
+    /// entry's line (the base indent, or `- ` for a sequence item);
+    /// `indent` is the indentation of continuation lines and of nested
+    /// collections.
+    private static func renderMapping(
+        _ entries: [MappingEntry], firstPrefix: String, indent: String
+    ) throws -> String {
+        var lines: [String] = []
+        for (i, entry) in entries.enumerated() {
+            let keyText = Self.renderKey(entry.key)
+            let prefix = (i == 0) ? firstPrefix : indent
+            switch entry.value {
+            case .mapping, .sequence:
+                lines.append(prefix + keyText + ":")
+                lines.append(try Self.render(value: entry.value, indent: indent + "  "))
+            default:
+                let valueText = try Self.render(value: entry.value, indent: indent)
+                lines.append(prefix + keyText + ": " + valueText)
+            }
+        }
+        return lines.joined(separator: "\n")
     }
 
     /// Render a key as YAML text.
@@ -90,10 +124,18 @@ extension Document {
         return String(f)
     }
 
-    /// Render a key-value entry as YAML text.
-    static func renderEntry(key: String, value: Value) throws -> String {
+    /// Render a key-value entry as YAML text, with `indent` as the base
+    /// indentation for the value's own lines (used when the value is a
+    /// nested collection).
+    static func renderEntry(key: String, value: Value, indent: String = "") throws -> String {
         let keyText = Self.renderScalar(key)
-        let valueText = try Self.render(value: value)
-        return keyText + ": " + valueText
+        switch value {
+        case .mapping, .sequence:
+            let valueText = try Self.render(value: value, indent: indent + "  ")
+            return keyText + ":\n" + valueText
+        default:
+            let valueText = try Self.render(value: value, indent: indent)
+            return keyText + ": " + valueText
+        }
     }
 }

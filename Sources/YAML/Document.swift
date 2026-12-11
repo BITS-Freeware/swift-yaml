@@ -92,11 +92,47 @@ public struct Document {
 
     /// Replace the value at the given path.
     public mutating func replace(at path: [String], with value: Value) throws {
-        guard let node = node(at: path) else {
+        guard let target = node(at: path) else {
             throw DocumentError.pathNotFound(path)
         }
-        let text = try Self.render(value: value)
-        edits.append((span: node.span, replacement: text))
+        // When the replacement is a collection, indent its lines to match
+        // the value's position (two columns in from the key's line).
+        let indent: String
+        switch value {
+        case .mapping, .sequence:
+            if path.count >= 2,
+               let parent = node(at: Array(path.dropLast())),
+               parent.isMapping,
+               let entry = parent.mappingEntries.first(where: {
+                   if case .scalar(let v, _) = $0.key, case .string(let s) = v,
+                      s == path[path.count - 1] { return true }
+                   return false
+               }) {
+                indent = indentation(ofLineContaining: entry.key.span.start) + "  "
+            } else {
+                indent = "  "
+            }
+        default:
+            indent = ""
+        }
+        let text = try Self.render(value: value, indent: indent)
+        // When the replacement is multi-line (a collection), the value's
+        // own line must become just the key, with the collection on the
+        // following lines. Extend the span start back over the space after
+        // the colon and prepend a newline so the first collection line
+        // starts on its own line at the right indent.
+        var span = target.span
+        if text.contains("\n") {
+            let bytes = Array(source.utf8)
+            var start = span.start
+            while start > 0, bytes[start - 1] == 0x20 {
+                start -= 1
+            }
+            span = Span(start: start, end: span.end)
+            edits.append((span: span, replacement: "\n" + text))
+        } else {
+            edits.append((span: span, replacement: text))
+        }
     }
 
     /// Remove the value at the given path.
@@ -124,8 +160,14 @@ public struct Document {
         guard let parent = node(at: path), parent.isMapping else {
             throw DocumentError.notAMapping(path)
         }
-        let text = try Self.renderEntry(key: key, value: value)
         let entries = parent.mappingEntries
+        let indent: String
+        if let lastEntry = entries.last {
+            indent = indentation(ofLineContaining: lastEntry.key.span.start)
+        } else {
+            indent = indentation(ofLineContaining: parent.span.start)
+        }
+        let text = try Self.renderEntry(key: key, value: value, indent: indent)
         guard let lastEntry = entries.last else {
             let span = Span(start: parent.span.start, end: parent.span.start)
             edits.append((span: span, replacement: text))
@@ -133,7 +175,6 @@ public struct Document {
         }
         let lastValueSpan = lastEntry.value.span
         let insertPoint = Span(start: lastValueSpan.end, end: lastValueSpan.end)
-        let indent = indentation(ofLineContaining: lastEntry.key.span.start)
         edits.append((span: insertPoint, replacement: "\n" + indent + text))
     }
 

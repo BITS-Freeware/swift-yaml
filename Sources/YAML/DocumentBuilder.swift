@@ -36,7 +36,8 @@ final class DocumentBuilder {
         case .scalar(let value, let style):
             let span = Span(start: marks[index].start, end: marks[index].end)
             index += 1
-            return .scalar(value: Self.resolve(value: value, style: style), span: span)
+            let resolved = Composer.resolveScalar(value, style: style, tag: nil, schema: .core)
+            return .scalar(value: resolved, span: span)
 
         case .blockMappingStart:
             return try buildBlockMapping()
@@ -202,8 +203,4 @@ final class DocumentBuilder {
         return Span(start: mark.start, end: mark.end)
     }
 
-    /// Resolve a scalar value based on its style.
-    private static func resolve(value: String, style: ScalarStyle) -> Value {
-        return .string(value)
-    }
 }

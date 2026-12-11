@@ -125,17 +125,16 @@ public struct Document {
     }
 
     /// The source text with all edits applied.
+    ///
+    /// Splices on bytes so multibyte (non-ASCII) input is handled
+    /// correctly; spans are byte offsets into the source.
     public var output: String {
-        var result = source
+        var bytes = Array(source.utf8)
         for edit in edits.reversed() {
-            let start = edit.span.start
-            let end = edit.span.end
-            let s = result.startIndex
-            let si = result.index(s, offsetBy: start)
-            let ei = result.index(s, offsetBy: end)
-            result = String(result[..<si]) + edit.replacement + String(result[ei...])
+            let replacement = Array(edit.replacement.utf8)
+            bytes.replaceSubrange(edit.span.start..<edit.span.end, with: replacement)
         }
-        return result
+        return String(decoding: bytes, as: UTF8.self)
     }
 
     /// Find the node at the given path.

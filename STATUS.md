@@ -35,6 +35,7 @@
 
 ## Needs the Maintainer
 
+- Move to BITS-Freeware: the repository is public and MIT-licensed; when the project is done it should move to the BITS-Freeware organization.
 - Two `in.json` oracle artifacts are tolerated at the comparison boundary (the library stays spec-correct); confirm they are suite quirks, not intended behavior. (1) `RR7F`: the oracle lists mapping keys in an order that contradicts its own `test.event` (the event emits `a` first, the oracle lists `d` first) — mappings are compared key-set-wise. (2) `UGM3`: the oracle serializes whole-number floats as integers (`450.00` → `450`, `2392.00` → `2392`) while keeping non-whole floats (`251.42`, `4443.52`) — a whole-number float is treated as equal to its integer.
 - Resolve the quoted-fold double-space conflict: vendored suite (9TFX etc., 10 cases) expects `"foo\nbar\nbaz"` after a trailing space folds to a single space; §8 spec examples (6.8, 7.5, 7.6, 7.9) and scanner-spec tests expect the current `"foo \nbar\nbaz"` (trailing space kept). Attempt reverted 2026-12-08 (check.sh would have been red); the 10 stream-mismatch entries for these cases are still listed. Decision: pick the spec tests or the oracle.
 - ~~Resolve the block-scalar blank-line conflict~~ — RESOLVED 2026-12-10: both families (4QFQ/7T8X leading blanks, and 6FWR/H2RW/L24T/00 blank-line content beyond baseIndent) now match the vendored oracle and PyYAML; spec examples 8_2, 8_8, 8_10 reconciled to the oracle. No longer a conflict.
